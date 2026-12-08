@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   MoreHorizontal,
   AlertTriangle,
+  Lock,
   X,
 } from "lucide-react";
 import { MorphingAvatar } from "@/components/prediction/MorphingAvatar";
@@ -43,6 +44,8 @@ export default function PredictionPage() {
     generationProgress,
     generationError,
     aiAvailable,
+    authRequired,
+    setAuthRequired,
     genderMismatchWarning,
     setGenderMismatchWarning,
     planConfig,
@@ -195,6 +198,43 @@ export default function PredictionPage() {
       {/* 2. Main Visualizer & Telemetry View (Responsive & Sticky Scrubber) */}
       {hasQuiz && (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-36 lg:pb-12">
+          {/* Guest Auth Prompt Banner — keeps illustrative presets visible while inviting sign-in */}
+          {authRequired && (
+            <div
+              role="status"
+              className="mb-6 p-4 sm:p-5 rounded-2xl bg-stone-900/90 border border-brand/35 flex flex-col sm:flex-row sm:items-center gap-4 text-sm text-stone-200 shadow-lg motion-safe:animate-[panel-reveal_220ms_cubic-bezier(0.22,1,0.36,1)_both]"
+            >
+              <div className="flex items-start gap-3 flex-1">
+                <div className="w-9 h-9 rounded-xl bg-brand/15 border border-brand/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <Lock className="w-4 h-4 text-brand" aria-hidden />
+                </div>
+                <div className="space-y-1">
+                  <p className="font-semibold text-white">Đăng nhập để tạo ảnh từ vóc dáng thật của bạn</p>
+                  <p className="text-xs text-stone-300 leading-relaxed">
+                    Ảnh sinh trắc học được lưu riêng tư theo tài khoản của bạn. Bạn vẫn có thể xem ảnh minh họa lộ trình 28 ngày bên dưới.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  href="/login?next=/prediction"
+                  className="min-h-11 px-5 rounded-full bg-brand-action hover:bg-brand-action-hover text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150 ease-out active:scale-[0.98]"
+                >
+                  Đăng nhập ngay
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setAuthRequired(false)}
+                  aria-label="Đóng thông báo đăng nhập"
+                  className="w-11 h-11 flex items-center justify-center rounded-xl text-stone-400 hover:text-white hover:bg-stone-800/70 transition-colors duration-150 ease-out"
+                >
+                  <X className="w-4 h-4" aria-hidden />
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Gender Mismatch Warning Banner */}
           {genderMismatchWarning && (
             <div className="mb-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 text-xs text-amber-200">

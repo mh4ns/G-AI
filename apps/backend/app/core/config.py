@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     # Supabase Private Storage (server-side only; never exposed to browser clients)
     SUPABASE_URL: Optional[str] = None
     SUPABASE_SECRET_KEY: Optional[str] = None
+    PREDICTION_STORAGE_BUCKET: str = "predictions"
+    PREDICTION_STORAGE_DIR: Optional[str] = None
 
     # Application-layer encryption for CBT messages (AES-256-GCM, base64-encoded 32-byte key)
     CBT_ENCRYPTION_KEY: Optional[str] = None
@@ -65,6 +67,11 @@ class Settings(BaseSettings):
     ORDER_WINDOW_SECONDS: int = 15 * 60
     ORDER_MAX_ATTEMPTS_PER_IP: int = 10
     ORDER_MAX_ATTEMPTS_PER_EMAIL: int = 10
+
+    # Digital Twin prediction throttling & job TTL (ADR-0002, ADR-0004).
+    PREDICTION_WINDOW_SECONDS: int = 10 * 60
+    PREDICTION_MAX_REQUESTS_PER_USER: int = 5
+    PREDICTION_JOB_TTL_SECONDS: int = 60 * 60
 
     # How many reverse proxies in front of the app append to X-Forwarded-For
     # (e.g. Vercel rewrite + Render = 2). 0 trusts no header and uses the socket peer address.

@@ -1,19 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { deletePredictionJob, getPredictionJob } from "@/lib/prediction-jobs";
-import { deleteMilestones, tokensMatch } from "@/lib/prediction-storage";
+import { deleteBackendJob, extractAuthHeaders } from "@/lib/prediction-backend";
 
 /**
- * Deletes a user's generated images and job. Requires the job token that was
- * returned when the job was created, so nobody else can delete (or confirm the
- * existence of) someone's images.
+ * Deletes a signed-in user's generated images and durable job on FastAPI.
  */
 export async function DELETE(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const jobId = typeof body.jobId === "string" ? body.jobId : "";
-  const jobToken = typeof body.jobToken === "string" ? body.jobToken : "";
-
-  const job = jobId ? getPredictionJob(jobId) : null;
-  if (!job || !tokensMatch(job.accessToken, jobToken)) {
+  if (!jobId) {
     return NextResponse.json(
       {
         success: false,
@@ -24,8 +18,21 @@ export async function DELETE(request: NextRequest) {
     );
   }
 
-  deleteMilestones(job.cacheKey);
-  deletePredictionJob(job.jobId);
+  const result = await deleteBackendJob(extractAuthHeaders(request.headers), jobId);
+  if (!result.ok) {
+    const status = result.status === 401 ? 401 : 404;
+    return NextResponse.json(
+      {
+        success: false,
+        code: status === 401 ? "AUTH_REQUIRED" : "JOB_NOT_FOUND",
+        error:
+          status === 401
+            ? "Vui lòng đăng nhập để xóa ảnh dự đoán."
+            : "Không tìm thấy phiên tạo sinh để xóa (có thể đã hết hạn).",
+      },
+      { status }
+    );
+  }
 
   return NextResponse.json({
     success: true,

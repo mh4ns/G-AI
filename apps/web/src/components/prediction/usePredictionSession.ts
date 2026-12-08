@@ -58,6 +58,8 @@ export interface UsePredictionSessionReturn {
   generationProgress: PredictionProgress | undefined;
   generationError: string | null;
   aiAvailable: boolean | null;
+  authRequired: boolean;
+  setAuthRequired: (required: boolean) => void;
   genderMismatchWarning: string | null;
   setGenderMismatchWarning: (warning: string | null) => void;
   planConfig: PlanConfig;
@@ -91,6 +93,7 @@ export function usePredictionSession(): UsePredictionSessionReturn {
   const [generationProgress, setGenerationProgress] = useState<PredictionProgress | undefined>(undefined);
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [aiAvailable, setAiAvailable] = useState<boolean | null>(null);
+  const [authRequired, setAuthRequired] = useState<boolean>(false);
   const [genderMismatchWarning, setGenderMismatchWarning] = useState<string | null>(null);
 
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -237,6 +240,7 @@ export function usePredictionSession(): UsePredictionSessionReturn {
       }
 
       setIsGenerating(true);
+      setAuthRequired(false);
       setGenerationError(null);
       setGenerationProgress({
         current: 0,
@@ -258,6 +262,20 @@ export function usePredictionSession(): UsePredictionSessionReturn {
         if (!result.ok && result.code === "AI_GENERATION_DISABLED") {
           setIsGenerating(false);
           setAiAvailable(false);
+          return;
+        }
+
+        if (!result.ok && result.code === "AUTH_REQUIRED") {
+          setIsGenerating(false);
+          setAuthRequired(true);
+          return;
+        }
+
+        setAuthRequired(false);
+
+        if (!result.ok && result.code === "AUTH_REQUIRED") {
+          setIsGenerating(false);
+          setAuthRequired(true);
           return;
         }
 
@@ -501,6 +519,8 @@ export function usePredictionSession(): UsePredictionSessionReturn {
     generationProgress,
     generationError,
     aiAvailable,
+    authRequired,
+    setAuthRequired,
     genderMismatchWarning,
     setGenderMismatchWarning,
     planConfig,

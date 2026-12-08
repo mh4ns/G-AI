@@ -50,6 +50,10 @@ def password_change_keys(user_id: int) -> List[ThrottleKey]:
     return [ThrottleKey(f"pwchange:{user_id}", settings.LOGIN_MAX_FAILURES_PER_EMAIL_IP)]
 
 
+def prediction_keys(user_id: int) -> List[ThrottleKey]:
+    return [ThrottleKey(f"prediction_user:{user_id}", settings.PREDICTION_MAX_ATTEMPTS_PER_USER)]
+
+
 def order_keys(email: str, ip: str, user_id: Optional[int] = None) -> List[ThrottleKey]:
     email = email.strip().lower()
     keys = [
@@ -59,6 +63,10 @@ def order_keys(email: str, ip: str, user_id: Optional[int] = None) -> List[Throt
     if user_id is not None:
         keys.append(ThrottleKey(f"order_user:{user_id}", settings.ORDER_MAX_ATTEMPTS_PER_EMAIL))
     return keys
+
+
+def prediction_keys(user_id: int) -> List[ThrottleKey]:
+    return [ThrottleKey(f"pred_user:{user_id}", settings.PREDICTION_MAX_REQUESTS_PER_USER)]
 
 
 def _now() -> datetime:
