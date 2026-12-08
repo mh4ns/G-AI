@@ -13,12 +13,16 @@ import {
   Lock,
 } from "lucide-react";
 
-/** User photos and generated predictions must not be copied into Next's shared image-optimizer cache. */
-function isPrivateImage(src: string | undefined): boolean {
-  return !!src && (src.startsWith("data:") || src.startsWith("/api/prediction/image/"));
-}
 import { SEMANTIC_COLORS } from "@/lib/design-tokens";
 import { useReducedMotion } from "@/lib/useReducedMotion";
+import {
+  formatMilestoneLabel,
+  isPrivateImage,
+  resolveActiveMilestoneDay,
+  resolveCompareTarget,
+  resolveTwinMilestoneImages,
+  TWIN_MILESTONE_DAYS,
+} from "./twin-milestones";
 
 export interface MorphingAvatarProps {
   progress: number; // 0.0 to 1.0 (from currentDay / 28)
@@ -69,38 +73,18 @@ export const MorphingAvatar: React.FC<MorphingAvatarProps> = ({
   const [showSkeleton, setShowSkeleton] = useState<boolean>(false); // Step 3 & 6: Default OFF
 
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const isMale = archetype === "male_strength";
 
   // Check prefers-reduced-motion (hydration-safe)
   const isReducedMotion = useReducedMotion();
 
-  // 4 Calibrated Milestone Images for 28-day protocol: Day 0, Day 7, Day 14, Day 28
-  const defaultCutouts = isMale
-    ? {
-        0: userPhoto || "/twins/male-day-0.png",
-        7: "/twins/male-day-7.png",
-        14: "/twins/male-day-14.png",
-        28: "/twins/male-day-28.png",
-      }
-    : {
-        0: userPhoto || "/twins/female-day-0.png",
-        7: "/twins/female-day-7.png",
-        14: "/twins/female-day-14.png",
-        28: "/twins/female-day-28.png",
-      };
+  const milestoneImages = resolveTwinMilestoneImages({
+    archetype,
+    userPhoto,
+    completedMilestones,
+    customMilestones,
+  });
 
-  const milestoneImages = {
-    0: userPhoto || defaultCutouts[0],
-    7: completedMilestones?.[7] || (customMilestones && customMilestones[1]) || defaultCutouts[7],
-    14: completedMilestones?.[14] || (customMilestones && customMilestones[2]) || defaultCutouts[14],
-    28: completedMilestones?.[28] || (customMilestones && (customMilestones.length === 4 ? customMilestones[3] : (customMilestones[4] || customMilestones[3]))) || defaultCutouts[28],
-  };
-
-  // Determine closest milestone day (0, 7, 14, 28)
-  const milestoneDays = [0, 7, 14, 28];
-  const activeMilestoneDay = milestoneDays.reduce((closest, d) =>
-    Math.abs(d - currentDay) < Math.abs(closest - currentDay) ? d : closest
-  , 0);
+  const activeMilestoneDay = resolveActiveMilestoneDay(currentDay);
 
   // Check if current milestone image has finished generating
   const isCurrentMilestonePending =
@@ -109,13 +93,8 @@ export const MorphingAvatar: React.FC<MorphingAvatarProps> = ({
     !completedMilestones?.[activeMilestoneDay];
 
   // Comparison target image: if Day 0 is selected, compare with Day 28; else compare Day 0 with current milestone
-  const compareTargetDay = activeMilestoneDay === 0 ? 28 : activeMilestoneDay;
-  const compareTargetTitle =
-    compareTargetDay === 7
-      ? "Tuần 1"
-      : compareTargetDay === 14
-      ? "Tuần 2"
-      : "Tuần 4 (Mục tiêu)";
+  const { day: compareTargetDay, title: compareTargetTitle } =
+    resolveCompareTarget(activeMilestoneDay);
 
   // Mouse & Touch Dragging for Before/After Slider
   const updateSplitPosition = useCallback((clientX: number) => {
@@ -314,17 +293,6 @@ export const MorphingAvatar: React.FC<MorphingAvatarProps> = ({
           </div>
         )}
 
-        {/* Subtle Radial Floor Glow */}
-        <div
-          className="absolute inset-0 pointer-events-none transition-opacity duration-500 opacity-25"
-          style={{
-            background: `radial-gradient(circle at 50% 85%, ${statusColor} 0%, transparent 65%)`,
-          }}
-        />
-
-        {/* Ambient Ground Pedestal */}
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-52 h-8 rounded-[100%] bg-stone-900/90 blur-md pointer-events-none border border-stone-800/40" />
-
         {/* --- STATE 1: GENERATING / CALCULATION OVERLAY --- */}
         {isGenerating && (
           <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-stone-950/85 backdrop-blur-md p-6 text-center">
@@ -374,12 +342,12 @@ export const MorphingAvatar: React.FC<MorphingAvatarProps> = ({
           </div>
         )}
 
-        {/* --- MODE A: STANDARD CROSS-FADE 300MS BETWEEN 4 MILESTONES --- */}
+        {/* --- MODE A: STANDARD CROSS-FADE 300MS BETWEEN 4 MILESTONES (FULL-BLEED STUDIO FRAME) --- */}
         {!isComparing && (
-          <div className="absolute inset-0 p-4 pb-10 flex items-center justify-center pointer-events-none">
-            {milestoneDays.map((day) => {
+          <div className="absolute inset-0 pointer-events-none">
+            {TWIN_MILESTONE_DAYS.map((day) => {
               const isSelected = activeMilestoneDay === day;
-              const imgSrc = milestoneImages[day as keyof typeof milestoneImages];
+              const imgSrc = milestoneImages[day];
 
               return (
                 <div
@@ -397,7 +365,7 @@ export const MorphingAvatar: React.FC<MorphingAvatarProps> = ({
                     alt={`Hình thể dự đoán mốc ngày ${day}`}
                     fill
                     sizes="(max-width: 768px) 100vw, 420px"
-                    className="object-contain object-bottom drop-shadow-[0_20px_40px_rgba(0,0,0,0.85)] filter contrast-[1.04] brightness-105"
+                    className="object-cover object-top"
                     priority={day === 0 || day === activeMilestoneDay}
                   />
                 </div>
@@ -406,35 +374,35 @@ export const MorphingAvatar: React.FC<MorphingAvatarProps> = ({
           </div>
         )}
 
-        {/* --- MODE B: BEFORE / AFTER INTERACTIVE COMPARISON SLIDER --- */}
+        {/* --- MODE B: BEFORE / AFTER INTERACTIVE COMPARISON SLIDER (MATCHING FULL-BLEED FRAME) --- */}
         {isComparing && (
-          <div className="absolute inset-0 p-4 pb-10 overflow-hidden">
+          <div className="absolute inset-0 overflow-hidden">
             {/* Layer 1: BEFORE Image (Day 0) - Base underlayer */}
-            <div className="absolute inset-0 p-4 pb-10">
+            <div className="absolute inset-0">
               <Image
                 src={milestoneImages[0]}
                 unoptimized={isPrivateImage(milestoneImages[0])}
                 alt="Trước - Ngày 0"
                 fill
                 sizes="(max-width: 768px) 100vw, 420px"
-                className="object-contain object-bottom drop-shadow-[0_20px_40px_rgba(0,0,0,0.85)] filter contrast-[1.04] grayscale-[0.2]"
+                className="object-cover object-top grayscale-[0.15]"
               />
             </div>
 
             {/* Layer 2: AFTER Image (Target Milestone) - Overlaid and clipped */}
             <div
-              className="absolute inset-0 p-4 pb-10 pointer-events-none transition-none"
+              className="absolute inset-0 pointer-events-none transition-none"
               style={{
                 clipPath: `inset(0 0 0 ${comparePos}%)`,
               }}
             >
               <Image
-                src={milestoneImages[compareTargetDay as keyof typeof milestoneImages]}
-                unoptimized={isPrivateImage(milestoneImages[compareTargetDay as keyof typeof milestoneImages])}
+                src={milestoneImages[compareTargetDay]}
+                unoptimized={isPrivateImage(milestoneImages[compareTargetDay])}
                 alt={`Sau - ${compareTargetTitle}`}
                 fill
                 sizes="(max-width: 768px) 100vw, 420px"
-                className="object-contain object-bottom drop-shadow-[0_20px_40px_rgba(0,0,0,0.85)] filter contrast-[1.04] brightness-105"
+                className="object-cover object-top"
               />
             </div>
 
@@ -611,6 +579,16 @@ export const MorphingAvatar: React.FC<MorphingAvatarProps> = ({
           </svg>
         )}
 
+        {/* Soft Studio Vignette: blends portrait edges into #0A0908 and keeps top/bottom badges legible */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-10 pointer-events-none"
+          style={{
+            background:
+              "linear-gradient(to bottom, rgba(10,9,8,0.55) 0%, transparent 18%, transparent 72%, rgba(10,9,8,0.82) 100%)",
+          }}
+        />
+
         {/* Floating Bottom Status Pill */}
         <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center justify-between gap-2 text-xs font-sans text-stone-200 bg-black/75 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10">
           <div className="flex items-center gap-2 truncate">
@@ -622,13 +600,7 @@ export const MorphingAvatar: React.FC<MorphingAvatarProps> = ({
           </div>
 
           <span className="text-xs text-stone-300 font-bold shrink-0">
-            {activeMilestoneDay === 0
-              ? "Khởi điểm"
-              : activeMilestoneDay === 7
-              ? "Tuần 1"
-              : activeMilestoneDay === 14
-              ? "Tuần 2"
-              : "Ngày 28"}
+            {formatMilestoneLabel(activeMilestoneDay)}
           </span>
         </div>
       </div>
