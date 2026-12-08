@@ -123,6 +123,8 @@ class LocalPredictionStorage:
                 if not path.is_file():
                     continue
                 data = path.read_bytes()
+                if len(data) > MAX_IMAGE_BYTES:
+                    continue
                 mime = detect_image_mime(data)
                 if mime:
                     return data, mime
@@ -166,10 +168,36 @@ class SupabasePredictionStorage:
     def _object_url(self, object_path: str) -> str:
         return f"{self.base_url}/storage/v1/object/{self.bucket}/{object_path}"
 
+    def _info_url(self, object_path: str) -> str:
+        return f"{self.base_url}/storage/v1/object/info/{self.bucket}/{object_path}"
+
+    @staticmethod
+    def _is_not_found(resp: httpx.Response) -> bool:
+        if resp.status_code == 404:
+            return True
+        if resp.status_code != 400:
+            return False
+        try:
+            payload = resp.json()
+        except ValueError:
+            return False
+        if not isinstance(payload, dict):
+            return False
+        return (
+            str(payload.get("statusCode", "")) == "404"
+            or payload.get("code") == "NoSuchKey"
+            or payload.get("error") == "not_found"
+        )
+
     async def save_milestone(self, user_id: int, cache_key: str, day: int, data: bytes) -> str:
         mime = validate_image_payload(data)
         target_ext = MIME_TO_EXT[mime]
         object_path = _object_path(user_id, cache_key, day, target_ext)
+        sibling_prefixes = [
+            _object_path(user_id, cache_key, day, ext)
+            for ext, _ in EXT_TO_MIME
+            if ext != target_ext
+        ]
         async with self._client() as client:
             resp = await client.post(
                 self._object_url(object_path),
@@ -177,6 +205,14 @@ class SupabasePredictionStorage:
                 content=data,
             )
             resp.raise_for_status()
+            if sibling_prefixes:
+                del_resp = await client.request(
+                    "DELETE",
+                    f"{self.base_url}/storage/v1/object/{self.bucket}",
+                    headers={**self.headers, "Content-Type": "application/json"},
+                    json={"prefixes": sibling_prefixes},
+                )
+                del_resp.raise_for_status()
         return mime
 
     async def has_milestone(self, user_id: int, cache_key: str, day: int) -> bool:
@@ -184,12 +220,15 @@ class SupabasePredictionStorage:
             return False
         async with self._client() as client:
             for ext, _ in EXT_TO_MIME:
-                resp = await client.head(
-                    self._object_url(_object_path(user_id, cache_key, day, ext)),
+                resp = await client.get(
+                    self._info_url(_object_path(user_id, cache_key, day, ext)),
                     headers=self.headers,
                 )
                 if resp.status_code == 200:
                     return True
+                if self._is_not_found(resp):
+                    continue
+                resp.raise_for_status()
         return False
 
     async def has_all_milestones(self, user_id: int, cache_key: str) -> bool:
@@ -201,14 +240,38 @@ class SupabasePredictionStorage:
             return None
         async with self._client() as client:
             for ext, _ in EXT_TO_MIME:
-                resp = await client.get(
+                async with client.stream(
+                    "GET",
                     self._object_url(_object_path(user_id, cache_key, day, ext)),
                     headers=self.headers,
-                )
-                if resp.status_code == 200:
-                    mime = detect_image_mime(resp.content)
+                ) as resp:
+                    if resp.status_code == 404:
+                        continue
+                    if resp.status_code == 400:
+                        await resp.aread()
+                        if self._is_not_found(resp):
+                            continue
+                    resp.raise_for_status()
+                    content_length = resp.headers.get("content-length")
+                    if content_length is not None:
+                        try:
+                            if int(content_length) > MAX_IMAGE_BYTES:
+                                return None
+                        except ValueError:
+                            pass
+                    buf = bytearray()
+                    oversized = False
+                    async for chunk in resp.aiter_bytes():
+                        buf.extend(chunk)
+                        if len(buf) > MAX_IMAGE_BYTES:
+                            oversized = True
+                            break
+                    if oversized:
+                        return None
+                    data = bytes(buf)
+                    mime = detect_image_mime(data)
                     if mime:
-                        return resp.content, mime
+                        return data, mime
         return None
 
     async def delete_milestones(self, user_id: int, cache_key: str) -> None:
@@ -220,12 +283,13 @@ class SupabasePredictionStorage:
             for ext, _ in EXT_TO_MIME
         ]
         async with self._client() as client:
-            await client.request(
+            resp = await client.request(
                 "DELETE",
                 f"{self.base_url}/storage/v1/object/{self.bucket}",
                 headers={**self.headers, "Content-Type": "application/json"},
                 json={"prefixes": prefixes},
             )
+            resp.raise_for_status()
 
 
 def get_prediction_storage() -> LocalPredictionStorage | SupabasePredictionStorage:

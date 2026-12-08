@@ -43,7 +43,17 @@ export interface GeneratePredictionResult {
 
 export interface PollPredictionResult {
   id?: string;
-  status: "queued" | "running" | "pending" | "processing" | "done" | "failed";
+  status:
+    | "queued"
+    | "running"
+    | "pending"
+    | "processing"
+    | "done"
+    | "failed"
+    | "auth_required"
+    | "not_found"
+    | "error";
+  httpStatus?: number;
   progress?: PredictionProgress;
   completedMilestones?: Record<number, string>;
   error?: { message: string };
@@ -116,15 +126,17 @@ export async function submitPredictionJob(
 export async function pollPredictionJob(
   jobId: string,
   jobToken: string
-): Promise<PollPredictionResult | null> {
+): Promise<PollPredictionResult> {
   try {
     const res = await fetch(`/api/prediction/${encodeURIComponent(jobId)}`, {
       headers: { "x-job-token": jobToken },
     });
-    if (!res.ok) return null;
+    if (res.status === 401) return { status: "auth_required", httpStatus: 401 };
+    if (res.status === 404) return { status: "not_found", httpStatus: 404 };
+    if (!res.ok) return { status: "error", httpStatus: res.status };
     return await res.json();
   } catch {
-    return null;
+    return { status: "error", httpStatus: 0 };
   }
 }
 

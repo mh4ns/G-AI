@@ -4,7 +4,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,10 +39,26 @@ def _hash_reset_token(raw_token: str) -> str:
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
 
+def _redact_email(email: str) -> str:
+    local, _, domain = email.partition("@")
+    prefix = local[:1] if local else ""
+    return f"{prefix}***@{domain}" if domain else "***"
+
+
 def dispatch_password_reset_token(email: str, raw_token: str, expires_at: datetime) -> None:
-    """Hook for sending password reset tokens via email provider (logs in development only)."""
+    """Hook for sending password reset tokens via email provider."""
+    del raw_token  # Never log plaintext reset tokens.
     if settings.ENVIRONMENT == "development":
-        logger.info("Password reset token issued for %s (expires %s): %s", email, expires_at.isoformat(), raw_token)
+        logger.info(
+            "Password reset token issued for %s (expires %s); email delivery not configured.",
+            _redact_email(email),
+            expires_at.isoformat(),
+        )
+    elif settings.ENVIRONMENT == "production":
+        logger.warning(
+            "Password reset requested in production for %s, but no email provider is configured.",
+            _redact_email(email),
+        )
 
 # Verifying against a throwaway hash when the email is unknown keeps response
 # time roughly constant, so login timing doesn't reveal which emails exist.
@@ -226,36 +242,73 @@ async def request_password_reset(
 @router.post(
     "/password-reset/confirm",
     response_model=MessageResponse,
-    responses={400: {"description": "Invalid or expired reset token"}},
+    responses={400: {"description": "Invalid or expired reset token"}, 429: {"description": "Throttled; see Retry-After"}},
 )
 async def confirm_password_reset(
     payload: PasswordResetConfirm,
+    request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
 ):
-    """Consumes a valid reset token, updates the password, and revokes all active sessions."""
+    """Consumes a valid reset token atomically, updates the password, and revokes all active sessions."""
+    keys = login_throttle.password_reset_confirm_keys(client_ip(request))
+    retry_after = await login_throttle.retry_after_seconds(db, keys)
+    if retry_after:
+        raise _too_many(retry_after)
+
+    async def _fail_invalid() -> HTTPException:
+        await login_throttle.record_failure(db, keys)
+        await _commit_ignoring_races(db)
+        return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset token")
+
     now = datetime.now(timezone.utc)
-    token_row = await db.scalar(
-        select(PasswordResetToken).where(
-            PasswordResetToken.token_hash == _hash_reset_token(payload.token)
+    token_hash = _hash_reset_token(payload.token)
+    token_row = (
+        await db.execute(
+            select(PasswordResetToken.user_id, PasswordResetToken.used_at, PasswordResetToken.expires_at).where(
+                PasswordResetToken.token_hash == token_hash
+            )
         )
-    )
+    ).first()
     if token_row is None or token_row.used_at is not None:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset token")
+        raise await _fail_invalid()
 
     expires_at = token_row.expires_at
     if expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=timezone.utc)
     if expires_at <= now:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset token")
+        raise await _fail_invalid()
 
-    user = await db.get(User, token_row.user_id)
-    if user is None or not user.is_active:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset token")
+    is_active = await db.scalar(select(User.is_active).where(User.id == token_row.user_id))
+    if not is_active:
+        raise await _fail_invalid()
 
-    token_row.used_at = now
-    user.hashed_password = await hash_password_async(payload.new_password)
-    user.token_version += 1
+    hashed = await hash_password_async(payload.new_password)
+
+    consume_res = await db.execute(
+        update(PasswordResetToken)
+        .where(
+            PasswordResetToken.token_hash == token_hash,
+            PasswordResetToken.used_at.is_(None),
+            PasswordResetToken.expires_at > now,
+        )
+        .values(used_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    if consume_res.rowcount != 1:
+        await db.rollback()
+        raise await _fail_invalid()
+
+    user_res = await db.execute(
+        update(User)
+        .where(User.id == token_row.user_id, User.is_active.is_(True))
+        .values(hashed_password=hashed, token_version=User.token_version + 1)
+        .execution_options(synchronize_session=False)
+    )
+    if user_res.rowcount != 1:
+        await db.rollback()
+        raise await _fail_invalid()
+
     await db.commit()
     _clear_cookie(response)
     return MessageResponse(message="Password has been reset. Please sign in with your new password.")

@@ -60,8 +60,8 @@ export interface OrderLineItemDTO {
   color_name: string | null;
 }
 
-export type PaymentStatus = 'pending' | 'paid' | 'refunded';
-export type OrderStatus = 'awaiting_payment' | 'processing' | 'shipped' | 'delivered';
+export type PaymentStatus = 'pending' | 'paid' | 'refunded' | 'expired';
+export type OrderStatus = 'awaiting_payment' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
 
 /** POST /store/orders (201) and GET /store/orders/me (array, newest first, requires sign-in). */
 export interface OrderDTO {
@@ -72,6 +72,7 @@ export interface OrderDTO {
   shipping_address: string;
   payment_status: PaymentStatus;
   order_status: OrderStatus;
+  expires_at: string | null;
   items: OrderLineItemDTO[];
   created_at: string; // ISO 8601
 }

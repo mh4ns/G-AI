@@ -273,12 +273,6 @@ export function usePredictionSession(): UsePredictionSessionReturn {
 
         setAuthRequired(false);
 
-        if (!result.ok && result.code === "AUTH_REQUIRED") {
-          setIsGenerating(false);
-          setAuthRequired(true);
-          return;
-        }
-
         if (!result.ok) {
           setIsGenerating(false);
           setGenerationError(result.error || "Không thể khởi tạo phiên dự đoán ảnh.");
@@ -317,11 +311,54 @@ export function usePredictionSession(): UsePredictionSessionReturn {
           return;
         }
 
-        // Begin polling every 1500ms
+        // Begin polling every 1500ms, bounded by consecutive error threshold and 5-minute ceiling
+        const MAX_CONSECUTIVE_POLL_ERRORS = 10;
+        const MAX_POLL_DURATION_MS = 5 * 60 * 1000;
+        const pollStartedAt = Date.now();
+        let consecutiveErrors = 0;
+
+        const stopPolling = () => {
+          if (pollTimerRef.current) {
+            clearInterval(pollTimerRef.current);
+            pollTimerRef.current = null;
+          }
+        };
+
         pollTimerRef.current = setInterval(async () => {
+          if (!pollTimerRef.current) return;
+          if (Date.now() - pollStartedAt >= MAX_POLL_DURATION_MS) {
+            stopPolling();
+            setIsGenerating(false);
+            setGenerationError("Quá thời gian chờ tạo sinh ảnh. Vui lòng thử lại.");
+            return;
+          }
           try {
             const pollData = await pollPredictionJob(jobId, jobToken);
-            if (!pollTimerRef.current || !pollData) return;
+            if (!pollTimerRef.current) return;
+
+            if (pollData.status === "auth_required") {
+              stopPolling();
+              setIsGenerating(false);
+              setAuthRequired(true);
+              return;
+            }
+            if (pollData.status === "not_found") {
+              stopPolling();
+              setIsGenerating(false);
+              setGenerationError("Phiên tạo sinh ảnh không còn tồn tại hoặc đã hết hạn.");
+              return;
+            }
+            if (pollData.status === "error") {
+              consecutiveErrors += 1;
+              if (consecutiveErrors >= MAX_CONSECUTIVE_POLL_ERRORS) {
+                stopPolling();
+                setIsGenerating(false);
+                setGenerationError("Mất kết nối máy chủ khi theo dõi tiến độ tạo ảnh. Vui lòng thử lại.");
+              }
+              return;
+            }
+
+            consecutiveErrors = 0;
 
             if (pollData.progress) {
               setGenerationProgress(pollData.progress);
@@ -343,10 +380,7 @@ export function usePredictionSession(): UsePredictionSessionReturn {
             }
 
             if (pollData.status === "done") {
-              if (pollTimerRef.current) {
-                clearInterval(pollTimerRef.current);
-                pollTimerRef.current = null;
-              }
+              stopPolling();
               setIsGenerating(false);
               if (pollData.completedMilestones) {
                 const finalArr = [
@@ -359,15 +393,20 @@ export function usePredictionSession(): UsePredictionSessionReturn {
                 planSessionStore.saveMilestones(finalArr);
               }
             } else if (pollData.status === "failed") {
-              if (pollTimerRef.current) {
-                clearInterval(pollTimerRef.current);
-                pollTimerRef.current = null;
-              }
+              stopPolling();
               setIsGenerating(false);
               setGenerationError(pollData.error?.message || "Tạo sinh ảnh dự đoán thất bại.");
             }
           } catch {
-            // Polling network hiccup; retry next tick
+            consecutiveErrors += 1;
+            if (
+              consecutiveErrors >= MAX_CONSECUTIVE_POLL_ERRORS ||
+              Date.now() - pollStartedAt >= MAX_POLL_DURATION_MS
+            ) {
+              stopPolling();
+              setIsGenerating(false);
+              setGenerationError("Mất kết nối máy chủ khi theo dõi tiến độ tạo ảnh. Vui lòng thử lại.");
+            }
           }
         }, 1500);
       } catch {

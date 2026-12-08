@@ -53,6 +53,9 @@ export function extractAuthHeaders(headers: Headers): Record<string, string> {
   return out;
 }
 
+const DEFAULT_TIMEOUT_MS = 15_000;
+const UPLOAD_TIMEOUT_MS = 30_000;
+
 async function parseErrorDetail(res: Response): Promise<string | undefined> {
   try {
     const body = await res.json();
@@ -61,6 +64,30 @@ async function parseErrorDetail(res: Response): Promise<string | undefined> {
     // non-JSON upstream error
   }
   return undefined;
+}
+
+async function fetchBackend(
+  fetchImpl: typeof fetch,
+  url: string,
+  init: RequestInit,
+  timeoutMs: number = DEFAULT_TIMEOUT_MS
+): Promise<{ ok: true; res: Response } | { ok: false; status: number; detail: string }> {
+  try {
+    const res = await fetchImpl(url, {
+      ...init,
+      cache: "no-store",
+      signal: init.signal ?? AbortSignal.timeout(timeoutMs),
+    });
+    return { ok: true, res };
+  } catch (err) {
+    const isTimeout =
+      err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    return {
+      ok: false,
+      status: 502,
+      detail: isTimeout ? "Prediction backend request timed out" : "Prediction backend unavailable",
+    };
+  }
 }
 
 export async function createBackendJob(
@@ -72,12 +99,13 @@ export async function createBackendJob(
   },
   fetchImpl: typeof fetch = fetch
 ): Promise<BackendResult<BackendPredictionJob>> {
-  const res = await fetchImpl(`${backendBaseUrl()}/api/v1/prediction/jobs`, {
+  const fetched = await fetchBackend(fetchImpl, `${backendBaseUrl()}/api/v1/prediction/jobs`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders },
     body: JSON.stringify(payload),
-    cache: "no-store",
   });
+  if (!fetched.ok) return fetched;
+  const { res } = fetched;
   if (!res.ok) {
     return {
       ok: false,
@@ -94,11 +122,16 @@ export async function getBackendJob(
   jobId: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<BackendResult<BackendPredictionJob>> {
-  const res = await fetchImpl(`${backendBaseUrl()}/api/v1/prediction/jobs/${encodeURIComponent(jobId)}`, {
-    method: "GET",
-    headers: authHeaders,
-    cache: "no-store",
-  });
+  const fetched = await fetchBackend(
+    fetchImpl,
+    `${backendBaseUrl()}/api/v1/prediction/jobs/${encodeURIComponent(jobId)}`,
+    {
+      method: "GET",
+      headers: authHeaders,
+    }
+  );
+  if (!fetched.ok) return fetched;
+  const { res } = fetched;
   if (!res.ok) {
     return { ok: false, status: res.status, detail: await parseErrorDetail(res) };
   }
@@ -118,12 +151,17 @@ export async function updateBackendJob(
   },
   fetchImpl: typeof fetch = fetch
 ): Promise<BackendResult<BackendPredictionJob>> {
-  const res = await fetchImpl(`${backendBaseUrl()}/api/v1/prediction/jobs/${encodeURIComponent(jobId)}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", ...authHeaders },
-    body: JSON.stringify(patch),
-    cache: "no-store",
-  });
+  const fetched = await fetchBackend(
+    fetchImpl,
+    `${backendBaseUrl()}/api/v1/prediction/jobs/${encodeURIComponent(jobId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...authHeaders },
+      body: JSON.stringify(patch),
+    }
+  );
+  if (!fetched.ok) return fetched;
+  const { res } = fetched;
   if (!res.ok) {
     return { ok: false, status: res.status, detail: await parseErrorDetail(res) };
   }
@@ -135,11 +173,16 @@ export async function deleteBackendJob(
   jobId: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<BackendResult<null>> {
-  const res = await fetchImpl(`${backendBaseUrl()}/api/v1/prediction/jobs/${encodeURIComponent(jobId)}`, {
-    method: "DELETE",
-    headers: authHeaders,
-    cache: "no-store",
-  });
+  const fetched = await fetchBackend(
+    fetchImpl,
+    `${backendBaseUrl()}/api/v1/prediction/jobs/${encodeURIComponent(jobId)}`,
+    {
+      method: "DELETE",
+      headers: authHeaders,
+    }
+  );
+  if (!fetched.ok) return fetched;
+  const { res } = fetched;
   if (!res.ok) {
     return { ok: false, status: res.status, detail: await parseErrorDetail(res) };
   }
@@ -158,15 +201,18 @@ export async function uploadBackendMilestoneImage(
     return { ok: false, status: 400, detail: "Unsupported image MIME type" };
   }
   const bytes = Buffer.from(match[2], "base64");
-  const res = await fetchImpl(
+  const fetched = await fetchBackend(
+    fetchImpl,
     `${backendBaseUrl()}/api/v1/prediction/images/${encodeURIComponent(cacheKey)}/${day}`,
     {
       method: "PUT",
       headers: { "Content-Type": match[1], ...authHeaders },
       body: bytes,
-      cache: "no-store",
-    }
+    },
+    UPLOAD_TIMEOUT_MS
   );
+  if (!fetched.ok) return fetched;
+  const { res } = fetched;
   if (!res.ok) {
     return { ok: false, status: res.status, detail: await parseErrorDetail(res) };
   }

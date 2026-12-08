@@ -195,6 +195,7 @@ describe("createStoreClient", () => {
       shipping_address: "123 Nguyen Hue, Q1",
       payment_status: "pending",
       order_status: "awaiting_payment",
+      expires_at: "2026-11-25T00:30:00Z",
       items: [
         {
           product_id: "p1",

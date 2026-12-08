@@ -164,3 +164,36 @@ test("isSignedUrlExpired detects legacy and expired links", () => {
   // Exp in the future
   assert.equal(isSignedUrlExpired(`/api/prediction/image/test?exp=${Math.floor(now / 1000) + 600}`, now), false);
 });
+
+test("pollPredictionJob distinguishes 401, 404, 5xx, and network errors", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response(null, { status: 401 });
+    assert.deepEqual(await pollPredictionJob("job-1", "tok-1"), {
+      status: "auth_required",
+      httpStatus: 401,
+    });
+
+    globalThis.fetch = async () => new Response(null, { status: 404 });
+    assert.deepEqual(await pollPredictionJob("job-1", "tok-1"), {
+      status: "not_found",
+      httpStatus: 404,
+    });
+
+    globalThis.fetch = async () => new Response(null, { status: 502 });
+    assert.deepEqual(await pollPredictionJob("job-1", "tok-1"), {
+      status: "error",
+      httpStatus: 502,
+    });
+
+    globalThis.fetch = async () => {
+      throw new TypeError("network down");
+    };
+    assert.deepEqual(await pollPredictionJob("job-1", "tok-1"), {
+      status: "error",
+      httpStatus: 0,
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

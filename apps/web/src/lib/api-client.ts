@@ -67,7 +67,14 @@ export const api = {
     login: (email: string, password: string) => post<SessionDTO>("/auth/login", { email, password }),
     register: (email: string, password: string, full_name: string) =>
       post<SessionDTO>("/auth/register", { email, password, full_name }),
-    logout: () => post<void>("/auth/logout"),
+    logout: async () => {
+      try {
+        await post<void>("/auth/logout");
+      } finally {
+        const { planSessionStore } = await import("./plan-session-store");
+        planSessionStore.clearLocalAuthSession();
+      }
+    },
   },
   quiz: {
     submit: (payload: ApiQuizSubmit) => post<QuizAssessmentDTO>("/quiz/submit", payload),

@@ -19,9 +19,14 @@ const DEFAULT_STUDIO_PORTRAITS: Record<AthleticArchetype, TwinMilestoneImageMap>
   },
 };
 
-/** User photos and signed prediction links must bypass Next's shared image-optimizer cache. */
+/** User photos and private prediction links must bypass Next's shared image-optimizer cache. */
 export function isPrivateImage(src: string | undefined): boolean {
-  return !!src && (src.startsWith("data:") || src.startsWith("/api/prediction/image/"));
+  return (
+    !!src &&
+    (src.startsWith("data:") ||
+      src.startsWith("/api/v1/prediction/images/") ||
+      src.startsWith("/api/prediction/image/"))
+  );
 }
 
 export interface ResolveTwinMilestonesInput {

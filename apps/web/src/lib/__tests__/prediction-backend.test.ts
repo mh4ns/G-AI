@@ -6,6 +6,7 @@ import {
   extractAuthHeaders,
   getBackendJob,
   publicJobPayload,
+  updateBackendJob,
   uploadBackendMilestoneImage,
 } from "../prediction-backend";
 
@@ -97,4 +98,34 @@ test("getBackendJob, uploadBackendMilestoneImage, deleteBackendJob, and publicJo
   const del = await deleteBackendJob({ cookie: "g_ai_session=ok" }, "job_123", mockFetch);
   assert.equal(del.ok, true);
   assert.equal(lastMethod, "DELETE");
+});
+
+test("prediction-backend helpers return status 502 on network or timeout errors", async () => {
+  const failingFetch = (async () => {
+    throw new TypeError("ECONNREFUSED");
+  }) as unknown as typeof fetch;
+
+  const timedOutFetch = (async () => {
+    const err = new Error("aborted");
+    err.name = "TimeoutError";
+    throw err;
+  }) as unknown as typeof fetch;
+
+  const rCreate = await createBackendJob({}, { cacheKey: CACHE_KEY }, failingFetch);
+  assert.deepEqual(rCreate, { ok: false, status: 502, detail: "Prediction backend unavailable" });
+
+  const rGet = await getBackendJob({}, "job_123", timedOutFetch);
+  assert.deepEqual(rGet, { ok: false, status: 502, detail: "Prediction backend request timed out" });
+
+  const rPatch = await updateBackendJob({}, "job_123", { status: "running" }, failingFetch);
+  assert.equal(rPatch.ok, false);
+  if (!rPatch.ok) assert.equal(rPatch.status, 502);
+
+  const rDelete = await deleteBackendJob({}, "job_123", failingFetch);
+  assert.equal(rDelete.ok, false);
+  if (!rDelete.ok) assert.equal(rDelete.status, 502);
+
+  const rUpload = await uploadBackendMilestoneImage({}, CACHE_KEY, 7, TINY_PNG_DATA_URL, failingFetch);
+  assert.equal(rUpload.ok, false);
+  if (!rUpload.ok) assert.equal(rUpload.status, 502);
 });

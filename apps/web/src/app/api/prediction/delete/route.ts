@@ -20,17 +20,33 @@ export async function DELETE(request: NextRequest) {
 
   const result = await deleteBackendJob(extractAuthHeaders(request.headers), jobId);
   if (!result.ok) {
-    const status = result.status === 401 ? 401 : 404;
+    if (result.status === 401) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "AUTH_REQUIRED",
+          error: "Vui lòng đăng nhập để xóa ảnh dự đoán.",
+        },
+        { status: 401 }
+      );
+    }
+    if (result.status >= 500) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "BACKEND_UNAVAILABLE",
+          error: "Không thể kết nối máy chủ lưu trữ dự đoán. Vui lòng thử lại sau.",
+        },
+        { status: 502 }
+      );
+    }
     return NextResponse.json(
       {
         success: false,
-        code: status === 401 ? "AUTH_REQUIRED" : "JOB_NOT_FOUND",
-        error:
-          status === 401
-            ? "Vui lòng đăng nhập để xóa ảnh dự đoán."
-            : "Không tìm thấy phiên tạo sinh để xóa (có thể đã hết hạn).",
+        code: "JOB_NOT_FOUND",
+        error: "Không tìm thấy phiên tạo sinh để xóa (có thể đã hết hạn).",
       },
-      { status }
+      { status: 404 }
     );
   }
 

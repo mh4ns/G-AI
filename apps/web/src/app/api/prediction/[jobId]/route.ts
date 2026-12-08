@@ -16,17 +16,33 @@ export async function GET(request: NextRequest, context: { params: Promise<{ job
 
   const result = await getBackendJob(extractAuthHeaders(request.headers), jobId);
   if (!result.ok) {
-    const status = result.status === 401 ? 401 : 404;
+    if (result.status === 401) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "AUTH_REQUIRED",
+          error: "Vui lòng đăng nhập để xem tiến độ dự đoán ảnh.",
+        },
+        { status: 401 }
+      );
+    }
+    if (result.status >= 500) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "BACKEND_UNAVAILABLE",
+          error: "Không thể kết nối máy chủ lưu trữ dự đoán. Vui lòng thử lại sau.",
+        },
+        { status: 502 }
+      );
+    }
     return NextResponse.json(
       {
         success: false,
-        code: status === 401 ? "AUTH_REQUIRED" : "JOB_NOT_FOUND",
-        error:
-          status === 401
-            ? "Vui lòng đăng nhập để xem tiến độ dự đoán ảnh."
-            : "Không tìm thấy tác vụ tạo sinh này hoặc tác vụ đã hết hạn.",
+        code: "JOB_NOT_FOUND",
+        error: "Không tìm thấy tác vụ tạo sinh này hoặc tác vụ đã hết hạn.",
       },
-      { status }
+      { status: 404 }
     );
   }
 

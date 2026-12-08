@@ -27,7 +27,7 @@ class PredictionJobUpdateRequest(BaseModel):
     progress: Optional[PredictionProgressSchema] = None
     detectedGender: Optional[Literal["male", "female", "uncertain"]] = None
     genderMismatchWarning: Optional[str] = Field(default=None, max_length=500)
-    completedDays: Optional[list[Literal[7, 14, 28]]] = None
+    completedDays: Optional[list[Literal[7, 14, 28]]] = Field(default=None, max_length=3)
     error: Optional[PredictionErrorSchema] = None
 
 

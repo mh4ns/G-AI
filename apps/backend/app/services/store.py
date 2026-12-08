@@ -61,7 +61,8 @@ async def release_expired_orders(
                     Order.expires_at.isnot(None),
                     Order.expires_at <= cutoff,
                 )
-                .with_for_update()
+                .order_by(Order.id)
+                .with_for_update(skip_locked=True)
             )
         ).all()
     )
@@ -73,14 +74,17 @@ async def release_expired_orders(
         for item in order.items or []:
             pid = item.get("product_id")
             qty = item.get("quantity")
-            if isinstance(pid, str) and isinstance(qty, int) and qty > 0:
+            if isinstance(pid, str) and isinstance(qty, int) and not isinstance(qty, bool) and qty > 0:
                 restock[pid] = restock.get(pid, 0) + qty
         order.payment_status = "expired"
         order.order_status = "cancelled"
 
     if restock:
         rows = await db.scalars(
-            select(Product).where(Product.id.in_(sorted(restock))).with_for_update()
+            select(Product)
+            .where(Product.id.in_(sorted(restock)))
+            .order_by(Product.id)
+            .with_for_update()
         )
         for product in rows:
             product.stock_quantity += restock[product.id]
@@ -113,6 +117,7 @@ async def get_active_product(db: AsyncSession, product_id: str) -> Optional[Prod
 
 
 async def list_user_orders(db: AsyncSession, user_id: int, *, limit: int = 50) -> Sequence[Order]:
+    await release_expired_orders(db)
     stmt = (
         select(Order)
         .where(Order.user_id == user_id)
@@ -135,7 +140,10 @@ async def create_order(
     wanted = merge_order_items(items)
     product_ids = sorted({pid for pid, _ in wanted})
     rows = await db.scalars(
-        select(Product).where(Product.id.in_(product_ids), Product.is_active.is_(True)).with_for_update()
+        select(Product)
+        .where(Product.id.in_(product_ids), Product.is_active.is_(True))
+        .order_by(Product.id)
+        .with_for_update()
     )
     products = {p.id: p for p in rows}
 

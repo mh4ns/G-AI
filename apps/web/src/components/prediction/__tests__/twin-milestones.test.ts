@@ -48,8 +48,9 @@ describe("twin-milestones", () => {
     assert.equal(formatMilestoneLabel(14), "Tuần 2");
   });
 
-  it("marks data URLs and signed prediction links as private images", () => {
+  it("marks data URLs, backend image routes, and signed prediction links as private images", () => {
     assert.equal(isPrivateImage("data:image/png;base64,xyz"), true);
+    assert.equal(isPrivateImage(`/api/v1/prediction/images/${"a".repeat(64)}/28`), true);
     assert.equal(isPrivateImage("/api/prediction/image/abc/28?exp=1&sig=2"), true);
     assert.equal(isPrivateImage("/twins/female-day-0.png"), false);
     assert.equal(isPrivateImage(undefined), false);

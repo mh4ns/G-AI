@@ -297,12 +297,7 @@ export function createPlanSessionStore(deps: PlanSessionStoreDeps = {}) {
     return ok;
   };
 
-  const clearPhotoAndPrediction = async (): Promise<boolean> => {
-    const deleted = await deletePredictionOnServer();
-    clearJobRef();
-    clearTwinPhoto();
-    clearMilestones();
-    setPhotoConsent(false);
+  const stripPhotoFromStoredRecords = (): void => {
     const quiz = loadQuiz();
     if (quiz && typeof quiz === "object" && !Array.isArray(quiz) && "userPhotoBase64" in quiz) {
       const nextQuiz = { ...quiz };
@@ -315,6 +310,20 @@ export function createPlanSessionStore(deps: PlanSessionStoreDeps = {}) {
       delete nextPlan.userPhotoBase64;
       savePlan(nextPlan);
     }
+  };
+
+  /** Clears local biometric photo, milestone links, and prediction job state on logout. */
+  const clearLocalAuthSession = (): void => {
+    clearTwinPhoto();
+    clearMilestones();
+    clearJobRef();
+    setPhotoConsent(false);
+    stripPhotoFromStoredRecords();
+  };
+
+  const clearPhotoAndPrediction = async (): Promise<boolean> => {
+    const deleted = await deletePredictionOnServer();
+    clearLocalAuthSession();
     return deleted;
   };
 
@@ -371,6 +380,7 @@ export function createPlanSessionStore(deps: PlanSessionStoreDeps = {}) {
     hasPhotoConsent,
     setPhotoConsent,
     deletePredictionOnServer,
+    clearLocalAuthSession,
     clearPhotoAndPrediction,
     syncQuizForSignedInUser,
     loadActivePlanForSignedInUser,
@@ -380,3 +390,7 @@ export function createPlanSessionStore(deps: PlanSessionStoreDeps = {}) {
 export type PlanSessionStore = ReturnType<typeof createPlanSessionStore>;
 
 export const planSessionStore = createPlanSessionStore();
+
+export function clearLocalAuthSession(): void {
+  planSessionStore.clearLocalAuthSession();
+}

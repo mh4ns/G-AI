@@ -58,8 +58,8 @@ def password_reset_keys(email: str, ip: str) -> List[ThrottleKey]:
     ]
 
 
-def prediction_keys(user_id: int) -> List[ThrottleKey]:
-    return [ThrottleKey(f"prediction_user:{user_id}", settings.PREDICTION_MAX_ATTEMPTS_PER_USER)]
+def password_reset_confirm_keys(ip: str) -> List[ThrottleKey]:
+    return [ThrottleKey(f"pwreset_confirm_ip:{_digest(ip)}", settings.PASSWORD_RESET_MAX_ATTEMPTS_PER_IP)]
 
 
 def order_keys(email: str, ip: str, user_id: Optional[int] = None) -> List[ThrottleKey]:

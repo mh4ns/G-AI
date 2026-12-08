@@ -29,6 +29,9 @@ import {
 export const maxDuration = 300;
 export const runtime = "nodejs";
 
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+const isTerminalBackendStatus = (status: number) => status === 401 || status === 404;
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
@@ -94,6 +97,16 @@ export async function POST(req: NextRequest) {
     }
 
     const photoBuffer = Buffer.from(rawBase64, "base64");
+    if (photoBuffer.length > MAX_PHOTO_BYTES) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "FILE_TOO_LARGE",
+          error: "Kích thước ảnh vượt quá giới hạn 10MB. Vui lòng thu nhỏ ảnh trước khi gửi.",
+        },
+        { status: 400 }
+      );
+    }
     const mimeType = detectImageMimeFromBytes(photoBuffer);
     if (!mimeType) {
       return NextResponse.json(
@@ -197,7 +210,21 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Photo Validation & Gender Consistency Check (Vision Intake)
-    const assessment = await assessPhoto(provider, rawBase64, mimeType, archetype);
+    let assessment: Awaited<ReturnType<typeof assessPhoto>>;
+    try {
+      assessment = await assessPhoto(provider, rawBase64, mimeType, archetype);
+    } catch (assessErr: unknown) {
+      const genErr = assessErr instanceof GenerationError ? assessErr : null;
+      await updateBackendJob(authHeaders, job.jobId, {
+        status: "failed",
+        error: {
+          code: genErr?.isSafetyFilter ? "CONTENT_SAFETY_VIOLATION" : genErr?.code ?? "ASSESSMENT_ERROR",
+          message: genErr?.userMessage ?? "Không thể kiểm tra chất lượng ảnh đầu vào.",
+          isSafetyFilter: Boolean(genErr?.isSafetyFilter),
+        },
+      }).catch(() => {});
+      throw assessErr;
+    }
     if (!assessment.isValid) {
       await updateBackendJob(authHeaders, job.jobId, {
         status: "failed",
@@ -226,15 +253,31 @@ export async function POST(req: NextRequest) {
 
     // 4. Background worker persisted to FastAPI/Postgres + Supabase Private Storage
     after(async () => {
-      await updateBackendJob(authHeaders, jobId, {
-        status: "running",
-        progress: {
-          current: 0,
-          total: 3,
-          percent: 10,
-          stageMessage: "Đang phân tích và khởi tạo vóc dáng mốc Tuần 1...",
-        },
-      }).catch(() => {});
+      const patchJob = async (
+        label: string,
+        patch: Parameters<typeof updateBackendJob>[2]
+      ): Promise<boolean> => {
+        const res = await updateBackendJob(authHeaders, jobId, patch).catch(() => null);
+        if (res && !res.ok) {
+          console.warn(`[Prediction Job ${jobId}] ${label} failed (${res.status})`);
+          if (isTerminalBackendStatus(res.status)) return false;
+        }
+        return true;
+      };
+
+      if (
+        !(await patchJob("Mark running", {
+          status: "running",
+          progress: {
+            current: 0,
+            total: 3,
+            percent: 10,
+            stageMessage: "Đang phân tích và khởi tạo vóc dáng mốc Tuần 1...",
+          },
+        }))
+      ) {
+        return;
+      }
 
       const completedDays: MilestoneDay[] = [];
 
@@ -243,18 +286,26 @@ export async function POST(req: NextRequest) {
           const day = MILESTONE_DAYS[i];
           const weekNum = day === 7 ? 1 : day === 14 ? 2 : 4;
 
-          await updateBackendJob(authHeaders, jobId, {
-            progress: {
-              current: i,
-              total: 3,
-              percent: Math.round((i / 3) * 90),
-              stageMessage: `Đang tạo sinh ảnh Tuần ${weekNum} (${i + 1}/3)...`,
-            },
-          }).catch(() => {});
+          if (
+            !(await patchJob("Progress update", {
+              progress: {
+                current: i,
+                total: 3,
+                percent: Math.round((i / 3) * 90),
+                stageMessage: `Đang tạo sinh ảnh Tuần ${weekNum} (${i + 1}/3)...`,
+              },
+            }))
+          ) {
+            return;
+          }
 
           const dataUrl = await generateMilestoneImage(provider, rawBase64, mimeType, promptRecord[day]);
           const uploaded = await uploadBackendMilestoneImage(authHeaders, cacheKey, day, dataUrl);
           if (!uploaded.ok) {
+            if (isTerminalBackendStatus(uploaded.status) || uploaded.status === 409) {
+              console.warn(`[Prediction Job ${jobId}] Aborting after upload status ${uploaded.status}`);
+              return;
+            }
             throw new GenerationError(
               `Backend image upload failed (${uploaded.status}): ${uploaded.detail ?? ""}`,
               "UPSTREAM"
@@ -262,12 +313,12 @@ export async function POST(req: NextRequest) {
           }
 
           completedDays.push(day);
-          await updateBackendJob(authHeaders, jobId, {
-            completedDays: [...completedDays],
-          }).catch(() => {});
+          if (!(await patchJob("Completed-day update", { completedDays: [...completedDays] }))) {
+            return;
+          }
         }
 
-        await updateBackendJob(authHeaders, jobId, {
+        await patchJob("Finalize update", {
           status: "done",
           completedDays: [...completedDays],
           progress: {
@@ -276,11 +327,11 @@ export async function POST(req: NextRequest) {
             percent: 100,
             stageMessage: "Đã hoàn thành toàn bộ 3 mốc dự đoán.",
           },
-        }).catch(() => {});
+        });
       } catch (err: unknown) {
         console.error(`[Prediction Job ${jobId}] Failed:`, err instanceof Error ? err.message : "unknown error");
         const genErr = err instanceof GenerationError ? err : null;
-        await updateBackendJob(authHeaders, jobId, {
+        await patchJob("Failure update", {
           status: "failed",
           error: {
             code: genErr?.isSafetyFilter ? "CONTENT_SAFETY_VIOLATION" : "GENERATION_ERROR",
@@ -289,7 +340,7 @@ export async function POST(req: NextRequest) {
               "Không thể sinh ảnh dự đoán. Vui lòng kiểm tra lại ảnh chụp và thử lại.",
             isSafetyFilter: Boolean(genErr?.isSafetyFilter),
           },
-        }).catch(() => {});
+        });
       }
     });
 

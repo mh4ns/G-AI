@@ -40,8 +40,8 @@ def upgrade() -> None:
         sa.Column("completed_days", sa.JSON().with_variant(JSONB(), "postgresql"), nullable=False),
         sa.Column("error_code", sa.String(length=64), nullable=True),
         sa.Column("error_message", sa.Text(), nullable=True),
-        sa.Column("error_is_safety_filter", sa.Boolean(), server_default="0", nullable=False),
-        sa.Column("cached", sa.Boolean(), server_default="0", nullable=False),
+        sa.Column("error_is_safety_filter", sa.Boolean(), server_default=sa.false(), nullable=False),
+        sa.Column("cached", sa.Boolean(), server_default=sa.false(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.CheckConstraint(
@@ -63,7 +63,7 @@ def upgrade() -> None:
     op.create_index("ix_prediction_jobs_user_cache", "prediction_jobs", ["user_id", "cache_key"], unique=False)
 
     if bind.dialect.name == "postgresql":
-        for statement in harden_public_tables_sql(HARDENED_PUBLIC_TABLES, include_revokes=False):
+        for statement in harden_public_tables_sql(HARDENED_PUBLIC_TABLES, include_revokes=True):
             op.execute(statement)
 
 

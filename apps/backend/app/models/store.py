@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional, List, Dict, Any
-from sqlalchemy import String, Float, Integer, Boolean, DateTime, ForeignKey, Text, JSON, func
+from sqlalchemy import String, Float, Integer, Boolean, DateTime, ForeignKey, Index, Text, JSON, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -38,6 +38,9 @@ class Product(Base):
 
 class Order(Base):
     __tablename__ = "orders"
+    __table_args__ = (
+        Index("ix_orders_pending_expires", "payment_status", "order_status", "expires_at"),
+    )
 
     id: Mapped[str] = mapped_column(String(50), primary_key=True)  # e.g., "ORD-20261103-A8F1"
     user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
@@ -49,7 +52,7 @@ class Order(Base):
     
     payment_status: Mapped[str] = mapped_column(String(30), default="pending")  # "pending", "paid", "refunded", "expired"
     order_status: Mapped[str] = mapped_column(String(30), default="processing")  # "processing", "shipped", "delivered", "cancelled"
-    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     
     # JSON array of purchased item snapshots [{productId, name, size, price, quantity, image}]
     items: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)

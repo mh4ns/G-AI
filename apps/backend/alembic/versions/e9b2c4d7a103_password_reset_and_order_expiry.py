@@ -35,7 +35,6 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index("ix_password_reset_tokens_user_id", "password_reset_tokens", ["user_id"], unique=False)
     op.create_index("ix_password_reset_tokens_token_hash", "password_reset_tokens", ["token_hash"], unique=True)
     op.create_index(
         "ix_password_reset_tokens_user_expires",
@@ -45,10 +44,15 @@ def upgrade() -> None:
     )
 
     op.add_column("orders", sa.Column("expires_at", sa.DateTime(timezone=True), nullable=True))
-    op.create_index("ix_orders_expires_at", "orders", ["expires_at"], unique=False)
+    op.create_index(
+        "ix_orders_pending_expires",
+        "orders",
+        ["payment_status", "order_status", "expires_at"],
+        unique=False,
+    )
 
     if bind.dialect.name == "postgresql":
-        for statement in harden_public_tables_sql(HARDENED_PUBLIC_TABLES, include_revokes=False):
+        for statement in harden_public_tables_sql(HARDENED_PUBLIC_TABLES, include_revokes=True):
             op.execute(statement)
 
 
@@ -59,9 +63,8 @@ def downgrade() -> None:
         for statement in disable_rls_sql(HARDENED_PUBLIC_TABLES):
             op.execute(statement)
 
-    op.drop_index("ix_orders_expires_at", table_name="orders")
+    op.drop_index("ix_orders_pending_expires", table_name="orders")
     op.drop_column("orders", "expires_at")
     op.drop_index("ix_password_reset_tokens_user_expires", table_name="password_reset_tokens")
     op.drop_index("ix_password_reset_tokens_token_hash", table_name="password_reset_tokens")
-    op.drop_index("ix_password_reset_tokens_user_id", table_name="password_reset_tokens")
     op.drop_table("password_reset_tokens")
