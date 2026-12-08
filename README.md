@@ -4,19 +4,21 @@
 
 ---
 
-## HIỆN TRẠNG TRIỂN KHAI (cập nhật 2026-11-09)
+## HIỆN TRẠNG TRIỂN KHAI (cập nhật 2026-12-08)
 
 > Phần còn lại của tài liệu này mô tả **tầm nhìn đầy đủ**. Bảng dưới đây cho biết phần nào đã chạy thật trong code.
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Khảo sát thể trạng & tính kế hoạch (BMI/BMR/TDEE) | ✅ Web + lưu vào backend khi đăng nhập |
-| Đăng ký / đăng nhập (JWT, cookie httpOnly) | ✅ |
-| Trang Today: nước, thói quen, buổi tập | ✅ Đồng bộ backend khi đăng nhập; khách chỉ lưu trên trình duyệt |
-| Dự đoán ảnh cơ thể (Digital Twin, Gemini) | ✅ Lưu ảnh riêng tư, link có chữ ký, cần đồng ý · ⚠️ chưa chạy được trên serverless (ADR-0002) |
-| AI Live PT (chấm tư thế bằng MediaPipe) | 🚧 Giao diện có sẵn, điểm tư thế đang mô phỏng |
-| Cửa hàng | 🚧 API đặt hàng an toàn đã có; giao diện web vẫn dùng dữ liệu mẫu, chưa có cổng thanh toán |
-| Dinh dưỡng, IoT/BLE, CBT Journal, Premium, App mobile | 📝 Chưa bắt đầu |
+| Khảo sát thể trạng & tính kế hoạch (BMI/BMR/TDEE) | ✅ Web + lưu vào backend khi đăng nhập (parity fixture `plan-vectors.json`) |
+| Đăng ký / đăng nhập / đặt lại mật khẩu (JWT, cookie httpOnly) | ✅ Đã có login/password/reset throttling, `token_version` revoke toàn bộ session |
+| Trang Today: nước, thói quen, buổi tập, nhịn ăn | ✅ Đồng bộ backend khi đăng nhập; khách lưu trên trình duyệt |
+| Dinh dưỡng (danh mục món ăn & nhật ký bữa ăn) | ✅ CRUD thực phẩm & meal log (`/api/v1/nutrition/*` + `MealLoggerSection`); chưa có CV quét ảnh món ăn |
+| Dự đoán ảnh cơ thể (Digital Twin: Gemini / AI Gateway Muse / HF / CF) | ✅ Durable `prediction_jobs` trên Postgres + Supabase Private Storage (fallback local dev), bắt buộc đăng nhập & per-user DB throttling |
+| AI Live PT (chấm tư thế bằng MediaPipe) | ✅ Tích hợp thật `@mediapipe/tasks-vision` trên trình duyệt (GPU → CPU fallback), đếm rep & chấm form qua `pose-math.ts` |
+| Cửa hàng | 🚧 Catalog API + `Storefront` đã nối (có fallback offline) + tự nhả tồn kho sau 30 phút cho đơn chưa thanh toán; chưa có cổng thanh toán |
+| Chỉ số cơ thể (BIA) & CBT Journal | 🚧 Đã có schema Postgres + RLS + mã hóa AES-256-GCM; chưa có API endpoint và UI |
+| IoT/BLE, AI Voice Companion hai chiều, Premium, App mobile | 📝 Chưa bắt đầu |
 
 **Ba website, một nền thiết kế:** web chính `apps/hub` (cổng 3002) dẫn tới G-AI Movement `apps/site`
 (trang thương hiệu + cửa hàng, cổng 3001) và G-AI Coach `apps/web` (ứng dụng huấn luyện, cổng 3000); logo ở

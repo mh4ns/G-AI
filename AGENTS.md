@@ -21,7 +21,7 @@ Single-context layout with root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/
 ### Sprint team
 
 The team focuses on Frontend and CI/CD development with four specialized agents:
-- **UI/UX Agent** (`ui-ux`): Frontend visual design, components, micro-interactions, responsive layout, motion & 3D (`apps/web`, `apps/site`, `apps/hub`, `packages/ui`, `packages/motion`).
+- **UI/UX Agent** (`ui-ux`): Frontend visual design, components, micro-interactions, responsive layout, motion (`apps/web`, `apps/site`, `apps/hub`, `packages/ui`).
 - **CI/CD Agent** (`devops`): Build pipelines, Next.js proxy, testing automation (Playwright e2e), Docker/Vercel deployments, dependencies and environment configurations.
 - **Code Reviewer Agent** (`code-reviewer`): Code-level review (standards, TypeScript type safety, linting, error handling, unit test coverage, and spec compliance).
 - **Codebase Reviewer Agent** (`codebase-reviewer`): Architectural and system-level review (pipeline integrity, module deepening, security audits including OWASP/RLS/zero secrets, performance, and cross-package consistency).
@@ -38,7 +38,7 @@ Before implementing or modifying **ANYTHING** in the project:
 
 ### Motion, transitions and 3D
 
-CSS and SVG for UI motion, three.js (through `@react-three/fiber`) for real-time 3D, Remotion for scene transitions and video. See `docs/agents/motion-media.md` before adding animation, video or 3D.
+CSS and SVG for UI motion. Real-time 3D (`three.js`) and Remotion video are deferred until a shipped feature requires them. See `docs/agents/motion-media.md` before adding animation, video or 3D.
 
 ---
 
@@ -46,7 +46,7 @@ CSS and SVG for UI motion, three.js (through `@react-three/fiber`) for real-time
 
 - **`apps/hub`**: Main website. Product cards link to each product site.
 - **`apps/site`**: Brand website (landing page + Movement Goods store). Next.js 15, deployed as its own Vercel project.
-- **`apps/web`**: Coaching app (quiz, prediction, Today, login). Next.js 15 (App Router), React 19, Tailwind CSS, Lucide icons, Canvas Confetti. Proxies `/api/v1/*` to the backend (see ADR-0001). MediaPipe Pose is planned, not yet integrated.
+- **`apps/web`**: Coaching app (quiz, prediction, Today, nutrition, live workout, login). Next.js 15 (App Router), React 19, Tailwind CSS, Lucide icons, Canvas Confetti, `@mediapipe/tasks-vision` (browser PoseLandmarker). Proxies `/api/v1/*` to the backend (see ADR-0001).
 - **`packages/ui`** (`@g-ai/ui`): Shared design foundation for both sites: Tailwind preset (`bg-canvas`, `bg-canvas-dark`, `brand` colours), base CSS, `BrandLogo`, `BackLink`, and `hubUrl()` / `appUrl()` / `siteUrl()` / `homeUrl()` for cross-site links. Change the shared background here, not in pages.
 - **`apps/backend`**: Python FastAPI, Uvicorn, async SQLAlchemy 2.0 (`aiosqlite`/PostgreSQL), Pydantic v2 schemas, Alembic migrations, JWT cookie sessions.
 - **`packages/shared-types`**: Shared types and `fixtures/plan-vectors.json`, the parity fixture both apps' plan maths is tested against.

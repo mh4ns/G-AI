@@ -56,12 +56,9 @@ graphify-out/
 /playwright-report/
 /blob-report/
 
-# Remotion
-.remotion/
-packages/motion/out/
-
-# Legacy / Duplicate Agent Staging
+# Agent / Tool Generated Artifacts
+.impeccable/
 agent/
-architecture-review-20261207-232205.html
+architecture-review-*.html
 docs/architecture-refactor-report.html
 docs/current-chat-transcript.md
