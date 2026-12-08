@@ -5,7 +5,6 @@
   "workspaces": [
     "packages/shared-types",
     "packages/ui",
-    "packages/motion",
     "apps/hub",
     "apps/site",
     "apps/web"
