@@ -615,6 +615,19 @@
         "title": "MealLogResponse",
         "type": "object"
       },
+      "MessageResponse": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "MessageResponse",
+        "type": "object"
+      },
       "OrderCreateRequest": {
         "properties": {
           "customer_email": {
@@ -748,6 +761,18 @@
             "title": "Customer Name",
             "type": "string"
           },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -810,6 +835,42 @@
           "new_password"
         ],
         "title": "PasswordChange",
+        "type": "object"
+      },
+      "PasswordResetConfirm": {
+        "properties": {
+          "new_password": {
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "New Password",
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 256,
+            "minLength": 16,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "new_password"
+        ],
+        "title": "PasswordResetConfirm",
+        "type": "object"
+      },
+      "PasswordResetRequest": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "PasswordResetRequest",
         "type": "object"
       },
       "PersonalizedPlanResponse": {
@@ -888,6 +949,282 @@
           "created_at"
         ],
         "title": "PersonalizedPlanResponse",
+        "type": "object"
+      },
+      "PredictionErrorSchema": {
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "title": "Code",
+            "type": "string"
+          },
+          "isSafetyFilter": {
+            "default": false,
+            "title": "Issafetyfilter",
+            "type": "boolean"
+          },
+          "message": {
+            "maxLength": 500,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "PredictionErrorSchema",
+        "type": "object"
+      },
+      "PredictionJobCreateRequest": {
+        "properties": {
+          "cacheKey": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Cachekey",
+            "type": "string"
+          },
+          "detectedGender": {
+            "default": "uncertain",
+            "enum": [
+              "male",
+              "female",
+              "uncertain"
+            ],
+            "title": "Detectedgender",
+            "type": "string"
+          },
+          "genderMismatchWarning": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gendermismatchwarning"
+          }
+        },
+        "required": [
+          "cacheKey"
+        ],
+        "title": "PredictionJobCreateRequest",
+        "type": "object"
+      },
+      "PredictionJobResponse": {
+        "properties": {
+          "cacheKey": {
+            "title": "Cachekey",
+            "type": "string"
+          },
+          "cached": {
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "completedDays": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Completeddays",
+            "type": "array"
+          },
+          "completedMilestones": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Completedmilestones",
+            "type": "object"
+          },
+          "detectedGender": {
+            "enum": [
+              "male",
+              "female",
+              "uncertain"
+            ],
+            "title": "Detectedgender",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PredictionErrorSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genderMismatchWarning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gendermismatchwarning"
+          },
+          "jobId": {
+            "title": "Jobid",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/PredictionProgressSchema"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "jobId",
+          "cacheKey",
+          "status",
+          "progress",
+          "detectedGender",
+          "completedDays",
+          "completedMilestones",
+          "cached",
+          "updatedAt"
+        ],
+        "title": "PredictionJobResponse",
+        "type": "object"
+      },
+      "PredictionJobUpdateRequest": {
+        "properties": {
+          "completedDays": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    7,
+                    14,
+                    28
+                  ],
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completeddays"
+          },
+          "detectedGender": {
+            "anyOf": [
+              {
+                "enum": [
+                  "male",
+                  "female",
+                  "uncertain"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detectedgender"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PredictionErrorSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genderMismatchWarning": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gendermismatchwarning"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PredictionProgressSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "queued",
+                  "running",
+                  "done",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "PredictionJobUpdateRequest",
+        "type": "object"
+      },
+      "PredictionProgressSchema": {
+        "properties": {
+          "current": {
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Current",
+            "type": "integer"
+          },
+          "percent": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Percent",
+            "type": "integer"
+          },
+          "stageMessage": {
+            "maxLength": 200,
+            "title": "Stagemessage",
+            "type": "string"
+          },
+          "total": {
+            "default": 3,
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "percent",
+          "stageMessage"
+        ],
+        "title": "PredictionProgressSchema",
         "type": "object"
       },
       "ProductResponse": {
@@ -1888,6 +2225,96 @@
         ]
       }
     },
+    "/api/v1/auth/password-reset/confirm": {
+      "post": {
+        "description": "Consumes a valid reset token, updates the password, and revokes all active sessions.",
+        "operationId": "confirm_password_reset_api_v1_auth_password_reset_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Invalid or expired reset token"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Password Reset",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/password-reset/request": {
+      "post": {
+        "description": "Issues a single-use password reset token if the email belongs to an active account.",
+        "operationId": "request_password_reset_api_v1_auth_password_reset_request_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Throttled; see Retry-After"
+          }
+        },
+        "summary": "Request Password Reset",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "operationId": "register_api_v1_auth_register_post",
@@ -2177,6 +2604,293 @@
         "summary": "Delete Meal",
         "tags": [
           "Nutrition"
+        ]
+      }
+    },
+    "/api/v1/prediction/images/{cache_key}/{day}": {
+      "get": {
+        "operationId": "get_prediction_image_api_v1_prediction_images__cache_key___day__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cache_key",
+            "required": true,
+            "schema": {
+              "title": "Cache Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "title": "Day",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Prediction Image",
+        "tags": [
+          "Digital Twin Prediction"
+        ]
+      },
+      "put": {
+        "operationId": "upload_prediction_image_api_v1_prediction_images__cache_key___day__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cache_key",
+            "required": true,
+            "schema": {
+              "title": "Cache Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "title": "Day",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload Prediction Image",
+        "tags": [
+          "Digital Twin Prediction"
+        ]
+      }
+    },
+    "/api/v1/prediction/jobs": {
+      "post": {
+        "operationId": "create_prediction_job_api_v1_prediction_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PredictionJobCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Prediction Job",
+        "tags": [
+          "Digital Twin Prediction"
+        ]
+      }
+    },
+    "/api/v1/prediction/jobs/{job_id}": {
+      "delete": {
+        "operationId": "delete_prediction_job_api_v1_prediction_jobs__job_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Prediction Job",
+        "tags": [
+          "Digital Twin Prediction"
+        ]
+      },
+      "get": {
+        "operationId": "get_prediction_job_api_v1_prediction_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Prediction Job",
+        "tags": [
+          "Digital Twin Prediction"
+        ]
+      },
+      "patch": {
+        "operationId": "update_prediction_job_api_v1_prediction_jobs__job_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PredictionJobUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Prediction Job",
+        "tags": [
+          "Digital Twin Prediction"
         ]
       }
     },
