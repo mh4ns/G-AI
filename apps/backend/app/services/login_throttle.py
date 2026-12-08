@@ -50,6 +50,14 @@ def password_change_keys(user_id: int) -> List[ThrottleKey]:
     return [ThrottleKey(f"pwchange:{user_id}", settings.LOGIN_MAX_FAILURES_PER_EMAIL_IP)]
 
 
+def password_reset_keys(email: str, ip: str) -> List[ThrottleKey]:
+    email = email.strip().lower()
+    return [
+        ThrottleKey(f"pwreset_email:{_digest(email)}", settings.PASSWORD_RESET_MAX_ATTEMPTS_PER_EMAIL),
+        ThrottleKey(f"pwreset_ip:{_digest(ip)}", settings.PASSWORD_RESET_MAX_ATTEMPTS_PER_IP),
+    ]
+
+
 def prediction_keys(user_id: int) -> List[ThrottleKey]:
     return [ThrottleKey(f"prediction_user:{user_id}", settings.PREDICTION_MAX_ATTEMPTS_PER_USER)]
 

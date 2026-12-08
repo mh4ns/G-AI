@@ -67,6 +67,12 @@ class Settings(BaseSettings):
     ORDER_WINDOW_SECONDS: int = 15 * 60
     ORDER_MAX_ATTEMPTS_PER_IP: int = 10
     ORDER_MAX_ATTEMPTS_PER_EMAIL: int = 10
+    ORDER_PAYMENT_EXPIRE_MINUTES: int = 30
+
+    # Password reset token TTL & throttling.
+    PASSWORD_RESET_EXPIRE_MINUTES: int = 30
+    PASSWORD_RESET_MAX_ATTEMPTS_PER_EMAIL: int = 3
+    PASSWORD_RESET_MAX_ATTEMPTS_PER_IP: int = 10
 
     # Digital Twin prediction throttling & job TTL (ADR-0002, ADR-0004).
     PREDICTION_WINDOW_SECONDS: int = 10 * 60

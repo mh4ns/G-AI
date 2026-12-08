@@ -8,6 +8,7 @@ from app.models.body import BodyMeasurement, ProgressPhoto
 from app.models.mind import CbtSession, CbtMessage
 from app.models.store import Product, Order
 from app.models.auth_throttle import AuthThrottle
+from app.models.password_reset import PasswordResetToken
 from app.models.prediction import PredictionJob
 
 __all__ = [
@@ -28,5 +29,6 @@ __all__ = [
     "Product",
     "Order",
     "AuthThrottle",
+    "PasswordResetToken",
     "PredictionJob",
 ]

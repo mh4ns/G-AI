@@ -47,8 +47,9 @@ class Order(Base):
     total_amount: Mapped[float] = mapped_column(Float, nullable=False)
     shipping_address: Mapped[str] = mapped_column(Text, nullable=False)
     
-    payment_status: Mapped[str] = mapped_column(String(30), default="pending")  # "pending", "paid", "refunded"
-    order_status: Mapped[str] = mapped_column(String(30), default="processing")  # "processing", "shipped", "delivered"
+    payment_status: Mapped[str] = mapped_column(String(30), default="pending")  # "pending", "paid", "refunded", "expired"
+    order_status: Mapped[str] = mapped_column(String(30), default="processing")  # "processing", "shipped", "delivered", "cancelled"
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
     
     # JSON array of purchased item snapshots [{productId, name, size, price, quantity, image}]
     items: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list)

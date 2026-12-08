@@ -1,9 +1,11 @@
+from datetime import datetime, timedelta, timezone
 import uuid
 from typing import Any, Dict, Optional, Sequence, Tuple
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.models import Order, Product
 
 
@@ -39,12 +41,61 @@ def merge_order_items(items: Sequence[Any]) -> Dict[Tuple[str, str], int]:
     return wanted
 
 
+async def release_expired_orders(
+    db: AsyncSession,
+    *,
+    now: Optional[datetime] = None,
+) -> int:
+    """
+    Cancels expired unpaid orders (`payment_status='pending'`, `order_status='awaiting_payment'`)
+    and restores their reserved stock quantities. Returns the number of released orders.
+    """
+    cutoff = now or datetime.now(timezone.utc)
+    expired = list(
+        (
+            await db.scalars(
+                select(Order)
+                .where(
+                    Order.payment_status == "pending",
+                    Order.order_status == "awaiting_payment",
+                    Order.expires_at.isnot(None),
+                    Order.expires_at <= cutoff,
+                )
+                .with_for_update()
+            )
+        ).all()
+    )
+    if not expired:
+        return 0
+
+    restock: Dict[str, int] = {}
+    for order in expired:
+        for item in order.items or []:
+            pid = item.get("product_id")
+            qty = item.get("quantity")
+            if isinstance(pid, str) and isinstance(qty, int) and qty > 0:
+                restock[pid] = restock.get(pid, 0) + qty
+        order.payment_status = "expired"
+        order.order_status = "cancelled"
+
+    if restock:
+        rows = await db.scalars(
+            select(Product).where(Product.id.in_(sorted(restock))).with_for_update()
+        )
+        for product in rows:
+            product.stock_quantity += restock[product.id]
+
+    await db.commit()
+    return len(expired)
+
+
 async def list_active_products(
     db: AsyncSession,
     *,
     category: Optional[str] = None,
     activity: Optional[str] = None,
 ) -> Sequence[Product]:
+    await release_expired_orders(db)
     stmt = select(Product).where(Product.is_active.is_(True)).order_by(Product.id)
     if category:
         stmt = stmt.where(func.lower(Product.category) == category.lower())
@@ -54,6 +105,7 @@ async def list_active_products(
 
 
 async def get_active_product(db: AsyncSession, product_id: str) -> Optional[Product]:
+    await release_expired_orders(db)
     product = await db.get(Product, product_id)
     if not product or not product.is_active:
         return None
@@ -79,6 +131,7 @@ async def create_order(
     items: Sequence[Any],
     user_id: Optional[int] = None,
 ) -> Order:
+    await release_expired_orders(db)
     wanted = merge_order_items(items)
     product_ids = sorted({pid for pid, _ in wanted})
     rows = await db.scalars(
@@ -120,6 +173,7 @@ async def create_order(
     for pid, qty in needed_per_product.items():
         products[pid].stock_quantity -= qty
 
+    now = datetime.now(timezone.utc)
     order = Order(
         id=f"ORD-{uuid.uuid4().hex[:12].upper()}",
         user_id=user_id,
@@ -130,6 +184,7 @@ async def create_order(
         # No payment provider is integrated yet: an order is never "paid" until one confirms it.
         payment_status="pending",
         order_status="awaiting_payment",
+        expires_at=now + timedelta(minutes=settings.ORDER_PAYMENT_EXPIRE_MINUTES),
         items=line_items,
     )
     db.add(order)
