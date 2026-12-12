@@ -77,6 +77,10 @@ def prediction_keys(user_id: int) -> List[ThrottleKey]:
     return [ThrottleKey(f"pred_user:{user_id}", settings.PREDICTION_MAX_REQUESTS_PER_USER)]
 
 
+def mind_chat_keys(user_id: int) -> List[ThrottleKey]:
+    return [ThrottleKey(f"mind_chat_user:{user_id}", settings.MIND_CHAT_MAX_REQUESTS_PER_USER)]
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 

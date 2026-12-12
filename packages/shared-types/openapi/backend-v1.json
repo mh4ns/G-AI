@@ -262,6 +262,186 @@
         "title": "CaloriesUpdateRequest",
         "type": "object"
       },
+      "CbtChatRequest": {
+        "properties": {
+          "message": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "trigger_mood": {
+            "anyOf": [
+              {
+                "enum": [
+                  "stress",
+                  "craving",
+                  "fatigue",
+                  "anxiety",
+                  "neutral"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Mood"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "CbtChatRequest",
+        "type": "object"
+      },
+      "CbtChatResponse": {
+        "properties": {
+          "assistant_message": {
+            "$ref": "#/components/schemas/CbtMessageResponse"
+          },
+          "session": {
+            "$ref": "#/components/schemas/CbtSessionResponse"
+          },
+          "user_message": {
+            "$ref": "#/components/schemas/CbtMessageResponse"
+          }
+        },
+        "required": [
+          "session",
+          "user_message",
+          "assistant_message"
+        ],
+        "title": "CbtChatResponse",
+        "type": "object"
+      },
+      "CbtMessageResponse": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "role": {
+            "enum": [
+              "user",
+              "assistant",
+              "system"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          },
+          "suggested_actions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Suggested Actions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "role",
+          "content",
+          "created_at"
+        ],
+        "title": "CbtMessageResponse",
+        "type": "object"
+      },
+      "CbtSessionDetailResponse": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/CbtMessageResponse"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "session": {
+            "$ref": "#/components/schemas/CbtSessionResponse"
+          }
+        },
+        "required": [
+          "session",
+          "messages"
+        ],
+        "title": "CbtSessionDetailResponse",
+        "type": "object"
+      },
+      "CbtSessionResponse": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_message_at": {
+            "format": "date-time",
+            "title": "Last Message At",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trigger_mood": {
+            "anyOf": [
+              {
+                "enum": [
+                  "stress",
+                  "craving",
+                  "fatigue",
+                  "anxiety",
+                  "neutral"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Mood"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "started_at",
+          "last_message_at"
+        ],
+        "title": "CbtSessionResponse",
+        "type": "object"
+      },
       "DailyMetricResponse": {
         "properties": {
           "calories_burned": {
@@ -3166,6 +3346,198 @@
         "summary": "Get Progress Photo Image",
         "tags": [
           "Body Composition"
+        ]
+      }
+    },
+    "/api/v1/mind/chat": {
+      "post": {
+        "description": "Stores an encrypted CBT message and returns an empathetic AI/fallback response.",
+        "operationId": "send_cbt_message_api_v1_mind_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CbtChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CbtChatResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Cbt Message",
+        "tags": [
+          "Mind & CBT"
+        ]
+      }
+    },
+    "/api/v1/mind/sessions": {
+      "get": {
+        "description": "Lists the signed-in user's CBT chat sessions, most recently active first.",
+        "operationId": "list_cbt_sessions_api_v1_mind_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CbtSessionResponse"
+                  },
+                  "title": "Response List Cbt Sessions Api V1 Mind Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Cbt Sessions",
+        "tags": [
+          "Mind & CBT"
+        ]
+      }
+    },
+    "/api/v1/mind/sessions/{session_id}": {
+      "delete": {
+        "description": "Deletes a CBT session and its encrypted messages (404 if not owned).",
+        "operationId": "delete_cbt_session_api_v1_mind_sessions__session_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Cbt Session",
+        "tags": [
+          "Mind & CBT"
+        ]
+      },
+      "get": {
+        "description": "Returns one CBT session and its decrypted messages (404 if not owned).",
+        "operationId": "get_cbt_session_api_v1_mind_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CbtSessionDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Cbt Session",
+        "tags": [
+          "Mind & CBT"
         ]
       }
     },

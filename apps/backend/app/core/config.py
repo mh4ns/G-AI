@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     # Application-layer encryption for CBT messages (AES-256-GCM, base64-encoded 32-byte key)
     CBT_ENCRYPTION_KEY: Optional[str] = None
     CBT_ENCRYPTION_KEY_VERSION: int = 1
+    GEMINI_API_KEY: Optional[str] = None
+    MIND_CHAT_WINDOW_SECONDS: int = 10 * 60
+    MIND_CHAT_MAX_REQUESTS_PER_USER: int = 20
 
     # Security
     SECRET_KEY: str = INSECURE_DEV_SECRET

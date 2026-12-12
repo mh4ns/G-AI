@@ -4,14 +4,21 @@ from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 TriggerMood = Literal["stress", "craving", "fatigue", "anxiety", "neutral"]
-CbtRole = Literal["user", "assistant", "system"]
 
 
-class CbtSessionCreateRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class CbtSuggestedAction(BaseModel):
+    type: Literal["breathwork", "water"]
+    label: str
+    payload: str
 
-    title: str = Field(default="Phiên chia sẻ mới", min_length=1, max_length=120)
-    trigger_mood: Optional[TriggerMood] = None
+
+class CbtMessageResponse(BaseModel):
+    id: int
+    session_id: int
+    role: Literal["user", "assistant", "system"]
+    content: str
+    suggested_actions: List[Dict[str, Any]] = Field(default_factory=list)
+    created_at: datetime
 
 
 class CbtSessionResponse(BaseModel):
@@ -19,25 +26,23 @@ class CbtSessionResponse(BaseModel):
 
     id: int
     title: str
-    trigger_mood: Optional[str] = None
+    trigger_mood: Optional[TriggerMood] = None
     started_at: datetime
     last_message_at: datetime
 
 
-class CbtMessageCreateRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    role: CbtRole = "user"
-    content: str = Field(..., min_length=1, max_length=4000)
-    suggested_actions: List[Dict[str, Any]] = Field(default_factory=list)
+class CbtSessionDetailResponse(BaseModel):
+    session: CbtSessionResponse
+    messages: List[CbtMessageResponse]
 
 
-class CbtMessageResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class CbtChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    session_id: Optional[int] = Field(None, ge=1)
+    trigger_mood: Optional[TriggerMood] = None
 
-    id: int
-    session_id: int
-    role: str
-    content: str
-    suggested_actions: List[Dict[str, Any]] = Field(default_factory=list)
-    created_at: datetime
+
+class CbtChatResponse(BaseModel):
+    session: CbtSessionResponse
+    user_message: CbtMessageResponse
+    assistant_message: CbtMessageResponse

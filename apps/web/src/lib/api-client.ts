@@ -10,6 +10,11 @@ import { API_BASE, ApiError, createApiRequest } from "@g-ai/ui/api";
 import type {
   BodyMeasurementCreateRequest,
   BodyMeasurementDTO,
+  CbtChatRequest,
+  CbtChatResponseDTO,
+  CbtMessageDTO,
+  CbtSessionDTO,
+  CbtSessionDetailDTO,
   DailyMetricDTO,
   ExerciseDTO,
   FastingProtocol,
@@ -28,6 +33,7 @@ import type {
   SessionDTO,
   TodaySummaryDTO,
   TodaySummaryDayDTO,
+  TriggerMood,
   UserDTO,
   UserProfileUpdateRequest,
   WorkoutLogCreateRequest,
@@ -56,6 +62,7 @@ export type {
   ProgressPhotoDTO,
   QuizAssessmentDTO,
   SessionDTO,
+  TriggerMood,
 };
 
 export type ApiUser = UserDTO;
@@ -73,6 +80,10 @@ export type ApiWorkoutRoutine = WorkoutRoutineDTO;
 export type ApiBodyMeasurement = BodyMeasurementDTO;
 export type ApiBodyMeasurementCreate = BodyMeasurementCreateRequest;
 export type ApiProgressPhoto = ProgressPhotoDTO;
+export type ApiCbtSession = CbtSessionDTO;
+export type ApiCbtMessage = CbtMessageDTO;
+export type ApiCbtSessionDetail = CbtSessionDetailDTO;
+export type ApiCbtChatResponse = CbtChatResponseDTO;
 
 // --- Endpoints ----------------------------------------------------------------
 
@@ -165,6 +176,12 @@ export const api = {
       return res.json();
     },
     deleteProgressPhoto: (id: number) => del<void>(`/body/progress-photos/${id}`),
+  },
+  mind: {
+    listSessions: (limit = 30) => request<ApiCbtSession[]>(`/mind/sessions?limit=${limit}`),
+    getSession: (id: number) => request<ApiCbtSessionDetail>(`/mind/sessions/${id}`),
+    sendChat: (payload: CbtChatRequest) => post<ApiCbtChatResponse>("/mind/chat", payload),
+    deleteSession: (id: number) => del<void>(`/mind/sessions/${id}`),
   },
 };
 

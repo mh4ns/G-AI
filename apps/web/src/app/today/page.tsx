@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Lightbulb, Play, Plus, RotateCcw, Ruler, ShoppingBag, User } from "lucide-react";
+import { ArrowRight, Brain, Check, Lightbulb, Play, Plus, RotateCcw, Ruler, ShoppingBag, User } from "lucide-react";
 import { BrandLogo, homeUrl, siteUrl } from "@g-ai/ui";
 import { LiveWorkoutStudio } from "@/components/workout/LiveWorkoutStudio";
 import { FastingTimerCard } from "@/components/today/FastingTimerCard";
@@ -95,6 +95,9 @@ export default function TodayDashboardPage() {
             </button>
             <Link href="/body" title="Chỉ số Cơ thể" aria-label="Chỉ số Cơ thể" className={ICON_BUTTON}>
               <Ruler className="h-[18px] w-[18px]" aria-hidden />
+            </Link>
+            <Link href="/mind" title="Tâm trí & CBT" aria-label="Tâm trí & CBT" className={ICON_BUTTON}>
+              <Brain className="h-[18px] w-[18px]" aria-hidden />
             </Link>
             <Link href="/quiz" title="Làm lại khảo sát" aria-label="Làm lại khảo sát" className={ICON_BUTTON}>
               <RotateCcw className="h-[18px] w-[18px]" aria-hidden />

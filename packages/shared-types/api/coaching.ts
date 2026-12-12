@@ -309,6 +309,50 @@ export interface ProgressPhotoDTO {
   image_url: string;
 }
 
+// --- Mind & CBT (UC-5.1 & UC-5.2) ---------------------------------------------
+
+export type TriggerMood = 'stress' | 'craving' | 'fatigue' | 'anxiety' | 'neutral';
+
+export interface CbtSuggestedActionDTO {
+  type: 'breathwork' | 'water' | (string & {});
+  label: string;
+  payload: string;
+}
+
+export interface CbtMessageDTO {
+  id: number;
+  session_id: number;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  suggested_actions: CbtSuggestedActionDTO[];
+  created_at: string;
+}
+
+export interface CbtSessionDTO {
+  id: number;
+  title: string;
+  trigger_mood: TriggerMood | null;
+  started_at: string;
+  last_message_at: string;
+}
+
+export interface CbtSessionDetailDTO {
+  session: CbtSessionDTO;
+  messages: CbtMessageDTO[];
+}
+
+export interface CbtChatRequest {
+  message: string;
+  session_id?: number | null;
+  trigger_mood?: TriggerMood | null;
+}
+
+export interface CbtChatResponseDTO {
+  session: CbtSessionDTO;
+  user_message: CbtMessageDTO;
+  assistant_message: CbtMessageDTO;
+}
+
 // --- Validation Errors --------------------------------------------------------
 
 export interface ValidationErrorItem {
