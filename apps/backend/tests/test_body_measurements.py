@@ -1,39 +1,41 @@
 import pytest
 
-from app.services.body_fat import calculate_us_navy_body_fat, classify_body_fat
+from app.services.body_metrics import _classify_ace_body_fat, calculate_us_navy_body_fat
 
 
 def test_us_navy_male_and_female_accuracy_and_categories():
     # Male: height 178 cm, neck 38 cm, waist 85 cm -> ~15.8% (fitness)
-    male = calculate_us_navy_body_fat(gender="male", height_cm=178.0, neck_cm=38.0, waist_cm=85.0)
-    assert 14.0 <= male.body_fat_pct <= 18.0
-    assert male.category == "fitness"
+    male_pct, male_cat = calculate_us_navy_body_fat(
+        gender="male", height_cm=178.0, neck_cm=38.0, waist_cm=85.0
+    )
+    assert 14.0 <= male_pct <= 18.0
+    assert male_cat == "fitness"
 
     # Female: height 165 cm, neck 32 cm, waist 70 cm, hip 95 cm -> ~23.5% (fitness)
-    female = calculate_us_navy_body_fat(
+    female_pct, female_cat = calculate_us_navy_body_fat(
         gender="female", height_cm=165.0, neck_cm=32.0, waist_cm=70.0, hip_cm=95.0
     )
-    assert 21.0 <= female.body_fat_pct <= 25.0
-    assert female.category == "fitness"
+    assert 21.0 <= female_pct <= 25.0
+    assert female_cat == "fitness"
 
     # Boundary category checks
-    assert classify_body_fat(5.5, "male") == "essential"
-    assert classify_body_fat(12.0, "male") == "athlete"
-    assert classify_body_fat(20.0, "male") == "average"
-    assert classify_body_fat(28.0, "male") == "obese"
-    assert classify_body_fat(13.0, "female") == "essential"
-    assert classify_body_fat(19.0, "female") == "athlete"
-    assert classify_body_fat(29.0, "female") == "average"
-    assert classify_body_fat(35.0, "female") == "obese"
+    assert _classify_ace_body_fat("male", 5.5) == "essential"
+    assert _classify_ace_body_fat("male", 12.0) == "athlete"
+    assert _classify_ace_body_fat("male", 20.0) == "average"
+    assert _classify_ace_body_fat("male", 28.0) == "obese"
+    assert _classify_ace_body_fat("female", 13.0) == "essential"
+    assert _classify_ace_body_fat("female", 19.0) == "athlete"
+    assert _classify_ace_body_fat("female", 29.0) == "average"
+    assert _classify_ace_body_fat("female", 35.0) == "obese"
 
 
 def test_us_navy_rejects_invalid_geometry():
     # Male waist <= neck
-    with pytest.raises(ValueError, match="Waist"):
+    with pytest.raises(ValueError, match="waist_cm"):
         calculate_us_navy_body_fat(gender="male", height_cm=175.0, neck_cm=40.0, waist_cm=40.0)
 
     # Female missing hip
-    with pytest.raises(ValueError, match="Hip"):
+    with pytest.raises(ValueError, match="hip_cm"):
         calculate_us_navy_body_fat(gender="female", height_cm=165.0, neck_cm=32.0, waist_cm=70.0, hip_cm=None)
 
 

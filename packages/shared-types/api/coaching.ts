@@ -345,6 +345,7 @@ export interface CbtChatRequest {
   message: string;
   session_id?: number | null;
   trigger_mood?: TriggerMood | null;
+  allow_cloud_ai?: boolean;
 }
 
 export interface CbtChatResponseDTO {

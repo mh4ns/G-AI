@@ -78,11 +78,12 @@ async def generate_cbt_reply(
     *,
     history: List[Dict[str, str]],
     trigger_mood: Optional[str],
+    allow_cloud_ai: bool = False,
 ) -> CbtReply:
-    """Calls Gemini when configured; falls back gracefully on missing key or upstream failure."""
+    """Calls Gemini only when explicitly opted-in and configured; otherwise serves safe local CBT fallback."""
     actions = _default_actions_for_mood(trigger_mood)
     api_key = settings.GEMINI_API_KEY
-    if not api_key:
+    if not allow_cloud_ai or not api_key:
         return _fallback_reply(trigger_mood)
 
     contents = [
@@ -101,20 +102,24 @@ async def generate_cbt_reply(
 
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
-            resp = await client.post(url, params={"key": api_key}, json=payload)
+            resp = await client.post(
+                url,
+                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                json=payload,
+            )
             resp.raise_for_status()
             data = resp.json()
-        text = (
-            data.get("candidates", [{}])[0]
-            .get("content", {})
-            .get("parts", [{}])[0]
-            .get("text", "")
-            .strip()
-        )
+        candidates = data.get("candidates") if isinstance(data, dict) else None
+        first = candidates[0] if isinstance(candidates, list) and candidates else None
+        content = first.get("content") if isinstance(first, dict) else None
+        parts = content.get("parts") if isinstance(content, dict) else None
+        first_part = parts[0] if isinstance(parts, list) and parts else None
+        raw_text = first_part.get("text") if isinstance(first_part, dict) else None
+        text = raw_text.strip() if isinstance(raw_text, str) else ""
         if not text:
             return _fallback_reply(trigger_mood)
         return CbtReply(content=text, suggested_actions=actions)
     except Exception:
-        # Never log plaintext journal contents; log only failure class.
+        # Never log plaintext journal contents or API keys; log only safe warning.
         logger.warning("CBT LLM upstream unavailable; serving safe fallback response.")
         return _fallback_reply(trigger_mood)

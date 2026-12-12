@@ -1,6 +1,7 @@
 import base64
 import binascii
 import hashlib
+import json
 import logging
 import os
 from datetime import datetime, timedelta, timezone
@@ -54,8 +55,28 @@ def resolve_cbt_key_b64() -> str:
     return base64.urlsafe_b64encode(derived).decode("ascii")
 
 
-def cbt_message_aad(*, user_id: int, session_id: int) -> bytes:
-    return f"cbt:u{user_id}:s{session_id}".encode("utf-8")
+def resolve_cbt_keyring() -> dict[int, str]:
+    """Return all configured CBT encryption keys keyed by version (supports key rotation)."""
+    keyring: dict[int, str] = {}
+    if settings.CBT_ENCRYPTION_KEYS_JSON:
+        try:
+            raw_map = json.loads(settings.CBT_ENCRYPTION_KEYS_JSON)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError("CBT_ENCRYPTION_KEYS_JSON must be a valid JSON object.") from exc
+        if not isinstance(raw_map, dict):
+            raise RuntimeError("CBT_ENCRYPTION_KEYS_JSON must map version integers to base64 keys.")
+        for ver_str, key_val in raw_map.items():
+            ver = int(ver_str)
+            _decode_aes256_key(str(key_val))
+            keyring[ver] = str(key_val).strip()
+
+    active_key = resolve_cbt_key_b64()
+    keyring[settings.CBT_ENCRYPTION_KEY_VERSION] = active_key
+    return keyring
+
+
+def cbt_message_aad(*, user_id: int, session_id: int, role: str, key_version: int) -> bytes:
+    return f"cbt:u{user_id}:s{session_id}:r{role}:v{key_version}".encode("utf-8")
 
 
 def encrypt_cbt_content(

@@ -12,12 +12,41 @@ def test_production_rejects_default_secret():
 
 
 def test_production_requires_migrations_and_secure_cookie():
+    from app.services.cbt_crypto import generate_cbt_key
+
     strong = "x" * 48
+    cbt_key = generate_cbt_key()
     with pytest.raises(ValidationError, match="AUTO_CREATE_SCHEMA"):
-        Settings(ENVIRONMENT="production", SECRET_KEY=strong, AUTO_CREATE_SCHEMA=True, AUTH_COOKIE_SECURE=True)
+        Settings(
+            ENVIRONMENT="production",
+            SECRET_KEY=strong,
+            AUTO_CREATE_SCHEMA=True,
+            AUTH_COOKIE_SECURE=True,
+            CBT_ENCRYPTION_KEY=cbt_key,
+        )
     with pytest.raises(ValidationError, match="AUTH_COOKIE_SECURE"):
-        Settings(ENVIRONMENT="production", SECRET_KEY=strong, AUTO_CREATE_SCHEMA=False, AUTH_COOKIE_SECURE=False)
-    Settings(ENVIRONMENT="production", SECRET_KEY=strong, AUTO_CREATE_SCHEMA=False, AUTH_COOKIE_SECURE=True)
+        Settings(
+            ENVIRONMENT="production",
+            SECRET_KEY=strong,
+            AUTO_CREATE_SCHEMA=False,
+            AUTH_COOKIE_SECURE=False,
+            CBT_ENCRYPTION_KEY=cbt_key,
+        )
+    with pytest.raises(ValidationError, match="CBT_ENCRYPTION_KEY"):
+        Settings(
+            ENVIRONMENT="production",
+            SECRET_KEY=strong,
+            AUTO_CREATE_SCHEMA=False,
+            AUTH_COOKIE_SECURE=True,
+            CBT_ENCRYPTION_KEY=None,
+        )
+    Settings(
+        ENVIRONMENT="production",
+        SECRET_KEY=strong,
+        AUTO_CREATE_SCHEMA=False,
+        AUTH_COOKIE_SECURE=True,
+        CBT_ENCRYPTION_KEY=cbt_key,
+    )
 
 
 def test_cors_origins_accept_comma_separated_env(monkeypatch):

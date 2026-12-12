@@ -20,6 +20,9 @@ interface BreathPattern {
   phases: BreathPhase[];
 }
 
+const FOCUS_RING =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
 const PATTERNS: Record<BreathPatternId, BreathPattern> = {
   box_4444: {
     id: "box_4444",
@@ -78,6 +81,12 @@ interface BreathworkPlayerProps {
   autoStartSignal?: number;
 }
 
+interface BreathClock {
+  phaseIndex: number;
+  secondsLeft: number;
+  cyclesCompleted: number;
+}
+
 export function BreathworkPlayer({
   selectedPattern,
   onSelectPattern,
@@ -85,24 +94,35 @@ export function BreathworkPlayer({
 }: BreathworkPlayerProps) {
   const pattern = PATTERNS[selectedPattern];
   const [running, setRunning] = useState(false);
-  const [phaseIndex, setPhaseIndex] = useState(0);
-  const [secondsLeft, setSecondsLeft] = useState(pattern.phases[0].seconds);
-  const [cyclesCompleted, setCyclesCompleted] = useState(0);
+  const [clock, setClock] = useState<BreathClock>({
+    phaseIndex: 0,
+    secondsLeft: pattern.phases[0].seconds,
+    cyclesCompleted: 0,
+  });
   const [soundEnabled, setSoundEnabled] = useState(true);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const lastAutoStartRef = useRef(0);
+  const soundEnabledRef = useRef(soundEnabled);
+  soundEnabledRef.current = soundEnabled;
 
-  // Reset phase when pattern changes
+  // Reset clock when pattern changes
   useEffect(() => {
-    setPhaseIndex(0);
-    setSecondsLeft(PATTERNS[selectedPattern].phases[0].seconds);
-    setCyclesCompleted(0);
+    setClock({
+      phaseIndex: 0,
+      secondsLeft: PATTERNS[selectedPattern].phases[0].seconds,
+      cyclesCompleted: 0,
+    });
   }, [selectedPattern]);
 
-  // Allow quick-action chips from CBT chat to start breathwork immediately
+  // Only auto-start when autoStartSignal strictly increments (not when switching pattern manually)
   useEffect(() => {
-    if (autoStartSignal > 0) {
-      setPhaseIndex(0);
-      setSecondsLeft(PATTERNS[selectedPattern].phases[0].seconds);
+    if (autoStartSignal > lastAutoStartRef.current) {
+      lastAutoStartRef.current = autoStartSignal;
+      setClock({
+        phaseIndex: 0,
+        secondsLeft: PATTERNS[selectedPattern].phases[0].seconds,
+        cyclesCompleted: 0,
+      });
       setRunning(true);
     }
   }, [autoStartSignal, selectedPattern]);
@@ -117,34 +137,35 @@ export function BreathworkPlayer({
     };
   }, []);
 
-  // Countdown tick
+  // Pure StrictMode-safe 1s ticker (no side effects inside state updater)
   useEffect(() => {
     if (!running) return;
     const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev > 1) return prev - 1;
-        setPhaseIndex((idx) => {
-          const nextIdx = (idx + 1) % pattern.phases.length;
-          if (nextIdx === 0) {
-            setCyclesCompleted((c) => c + 1);
-          }
-          if (soundEnabled) {
-            playSoftChime(audioCtxRef, pattern.phases[nextIdx].toneHz);
-          }
-          return nextIdx;
-        });
-        return 0;
+      setClock((prev) => {
+        if (prev.secondsLeft > 1) {
+          return { ...prev, secondsLeft: prev.secondsLeft - 1 };
+        }
+        const nextIdx = (prev.phaseIndex + 1) % pattern.phases.length;
+        return {
+          phaseIndex: nextIdx,
+          secondsLeft: pattern.phases[nextIdx].seconds,
+          cyclesCompleted: nextIdx === 0 ? prev.cyclesCompleted + 1 : prev.cyclesCompleted,
+        };
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [running, pattern, soundEnabled]);
+  }, [running, pattern]);
 
-  // Sync secondsLeft whenever phaseIndex advances
+  // Play soft chime cleanly as an effect whenever phaseIndex changes while running
+  const prevPhaseRef = useRef(clock.phaseIndex);
   useEffect(() => {
-    setSecondsLeft(pattern.phases[phaseIndex].seconds);
-  }, [phaseIndex, pattern]);
+    if (running && prevPhaseRef.current !== clock.phaseIndex && soundEnabledRef.current) {
+      playSoftChime(audioCtxRef, pattern.phases[clock.phaseIndex].toneHz);
+    }
+    prevPhaseRef.current = clock.phaseIndex;
+  }, [clock.phaseIndex, running, pattern]);
 
-  const currentPhase = pattern.phases[phaseIndex];
+  const currentPhase = pattern.phases[clock.phaseIndex];
 
   function handleToggleRun() {
     setRunning((prev) => {
@@ -158,9 +179,11 @@ export function BreathworkPlayer({
 
   function handleReset() {
     setRunning(false);
-    setPhaseIndex(0);
-    setSecondsLeft(pattern.phases[0].seconds);
-    setCyclesCompleted(0);
+    setClock({
+      phaseIndex: 0,
+      secondsLeft: pattern.phases[0].seconds,
+      cyclesCompleted: 0,
+    });
   }
 
   return (
@@ -182,9 +205,9 @@ export function BreathworkPlayer({
                   setRunning(false);
                   onSelectPattern(id);
                 }}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                className={`min-h-9 rounded-full px-3 py-1 text-xs font-medium transition-colors ${FOCUS_RING} ${
                   active
-                    ? "bg-accent text-white"
+                    ? "bg-brand text-brand-contrast"
                     : "border border-line bg-page text-ink-muted hover:text-ink"
                 }`}
               >
@@ -209,23 +232,24 @@ export function BreathworkPlayer({
               className="text-line"
             />
             <g
-              className="origin-center motion-reduce:transition-none"
+              className="motion-reduce:transition-none"
               style={{
+                transformOrigin: "110px 110px",
                 transform: `scale(${running ? currentPhase.scale : 0.72})`,
                 opacity: running ? currentPhase.ringOpacity : 0.55,
                 transitionProperty: "transform, opacity",
-                transitionDuration: `${currentPhase.seconds * 1000}ms`,
+                transitionDuration: `${(running ? clock.secondsLeft : currentPhase.seconds) * 1000}ms`,
                 transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
               }}
             >
-              <circle cx="110" cy="110" r="88" className="fill-accent/20" />
-              <circle cx="110" cy="110" r="64" className="fill-accent/40" />
+              <circle cx="110" cy="110" r="88" className="fill-brand/20" />
+              <circle cx="110" cy="110" r="64" className="fill-brand/40" />
             </g>
           </svg>
 
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
             <span className="text-3xl font-semibold tabular-nums">
-              {running ? secondsLeft : currentPhase.seconds}s
+              {running ? clock.secondsLeft : currentPhase.seconds}s
             </span>
             <span className="mt-1 text-xs font-medium text-ink-muted">
               {running ? currentPhase.label : "Sẵn sàng"}
@@ -242,7 +266,7 @@ export function BreathworkPlayer({
           <button
             type="button"
             onClick={handleToggleRun}
-            className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-transform duration-150 hover:opacity-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-page"
+            className={`inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-brand-contrast transition-colors hover:bg-brand-soft active:scale-[0.98] ${FOCUS_RING}`}
           >
             {running ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}
             {running ? "Tạm dừng" : "Bắt đầu thở"}
@@ -252,7 +276,7 @@ export function BreathworkPlayer({
             type="button"
             onClick={handleReset}
             aria-label="Đặt lại nhịp thở"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-page px-3.5 py-2.5 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-page px-3.5 py-2.5 text-xs font-medium text-ink-muted hover:text-ink ${FOCUS_RING}`}
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden />
             Đặt lại
@@ -263,10 +287,10 @@ export function BreathworkPlayer({
             onClick={() => setSoundEnabled((prev) => !prev)}
             aria-pressed={soundEnabled}
             aria-label={soundEnabled ? "Tắt chuông chuyển nhịp" : "Bật chuông chuyển nhịp"}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-page px-3.5 py-2.5 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-page px-3.5 py-2.5 text-xs font-medium text-ink-muted hover:text-ink ${FOCUS_RING}`}
           >
             {soundEnabled ? (
-              <Volume2 className="h-3.5 w-3.5 text-accent" aria-hidden />
+              <Volume2 className="h-3.5 w-3.5 text-brand-text" aria-hidden />
             ) : (
               <VolumeX className="h-3.5 w-3.5" aria-hidden />
             )}
@@ -275,7 +299,7 @@ export function BreathworkPlayer({
         </div>
 
         <p className="text-xs text-ink-muted tabular-nums">
-          Chu kỳ hoàn thành: <strong className="text-ink">{cyclesCompleted}</strong>
+          Chu kỳ hoàn thành: <strong className="text-ink">{clock.cyclesCompleted}</strong>
         </p>
       </div>
     </section>

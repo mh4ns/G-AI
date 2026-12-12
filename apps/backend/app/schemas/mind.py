@@ -54,6 +54,7 @@ class CbtChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     session_id: Optional[int] = Field(None, ge=1)
     trigger_mood: Optional[TriggerMood] = None
+    allow_cloud_ai: bool = False
 
 
 class CbtChatResponse(BaseModel):

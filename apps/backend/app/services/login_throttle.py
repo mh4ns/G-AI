@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
-from sqlalchemy import delete
+from sqlalchemy import delete, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -140,7 +140,10 @@ async def record_attempt(db: AsyncSession, keys: List[ThrottleKey], *, window_se
     await db.flush()
     await db.execute(
         delete(AuthThrottle)
-        .where(AuthThrottle.window_started_at < now - 2 * window)
+        .where(
+            AuthThrottle.window_started_at < now - 2 * window,
+            or_(AuthThrottle.locked_until.is_(None), AuthThrottle.locked_until < now),
+        )
         .execution_options(synchronize_session=False)
     )
 

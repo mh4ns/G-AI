@@ -16,26 +16,51 @@ from app.schemas.mind import (
     CbtSessionDetailResponse,
     CbtSessionResponse,
 )
-from app.services import login_throttle
+from app.services import daily_metrics, login_throttle
 from app.services.cbt_crypto import (
     cbt_message_aad,
     decrypt_cbt_content,
     encrypt_cbt_content,
     resolve_cbt_key_b64,
+    resolve_cbt_keyring,
 )
 from app.services.mind_cbt import generate_cbt_reply
 
 router = APIRouter(prefix="/mind", tags=["Mind & CBT"])
 
+_MOOD_TITLES = {
+    "stress": "Căng thẳng",
+    "craving": "Cơn thèm ăn",
+    "fatigue": "Mệt mỏi",
+    "anxiety": "Lo âu",
+    "neutral": "Chia sẻ",
+}
 
-def _decrypt_message(row: CbtMessage) -> CbtMessageResponse:
-    key_b64 = resolve_cbt_key_b64()
-    plaintext = decrypt_cbt_content(
-        row.content_ciphertext,
-        {row.key_version: key_b64},
-        row.key_version,
-        aad=cbt_message_aad(user_id=row.user_id, session_id=row.session_id),
-    )
+
+def _session_title_for(trigger_mood: str | None, tz_name: str) -> str:
+    label = _MOOD_TITLES.get(trigger_mood or "neutral", "Phiên chia sẻ")
+    today = daily_metrics.local_today(tz_name)
+    return f"{label} · {today.strftime('%d/%m')}"
+
+
+def _decrypt_message(row: CbtMessage, keyring: dict[int, str]) -> CbtMessageResponse:
+    try:
+        plaintext = decrypt_cbt_content(
+            row.content_ciphertext,
+            keyring,
+            row.key_version,
+            aad=cbt_message_aad(
+                user_id=row.user_id,
+                session_id=row.session_id,
+                role=row.role,
+                key_version=row.key_version,
+            ),
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unable to decrypt CBT message with configured keyring.",
+        ) from exc
     return CbtMessageResponse(
         id=row.id,
         session_id=row.session_id,
@@ -81,9 +106,10 @@ async def get_cbt_session(
         .order_by(CbtMessage.created_at.asc(), CbtMessage.id.asc())
     )
     rows = list((await db.scalars(stmt)).all())
+    keyring = resolve_cbt_keyring()
     return CbtSessionDetailResponse(
         session=CbtSessionResponse.model_validate(session),
-        messages=[_decrypt_message(row) for row in rows],
+        messages=[_decrypt_message(row, keyring) for row in rows],
     )
 
 
@@ -133,10 +159,9 @@ async def send_cbt_message(
         if payload.trigger_mood is not None:
             session.trigger_mood = payload.trigger_mood
     else:
-        title_preview = cleaned[:60] + ("…" if len(cleaned) > 60 else "")
         session = CbtSession(
             user_id=user.id,
-            title=title_preview,
+            title=_session_title_for(payload.trigger_mood, user.timezone),
             trigger_mood=payload.trigger_mood,
             started_at=now,
             last_message_at=now,
@@ -155,24 +180,22 @@ async def send_cbt_message(
             )
         ).all()
     )
+    keyring = resolve_cbt_keyring()
+    key_ver = settings.CBT_ENCRYPTION_KEY_VERSION
     key_b64 = resolve_cbt_key_b64()
-    aad = cbt_message_aad(user_id=user.id, session_id=session.id)
     history = [
         {
             "role": r.role,
-            "content": decrypt_cbt_content(
-                r.content_ciphertext,
-                {r.key_version: key_b64},
-                r.key_version,
-                aad=aad,
-            ),
+            "content": _decrypt_message(r, keyring).content,
         }
         for r in reversed(prev_rows)
     ]
     history.append({"role": "user", "content": cleaned})
 
-    key_ver = settings.CBT_ENCRYPTION_KEY_VERSION
-    user_blob, user_kv = encrypt_cbt_content(cleaned, key_b64, key_ver, aad=aad)
+    user_aad = cbt_message_aad(
+        user_id=user.id, session_id=session.id, role="user", key_version=key_ver
+    )
+    user_blob, user_kv = encrypt_cbt_content(cleaned, key_b64, key_ver, aad=user_aad)
     user_msg = CbtMessage(
         session_id=session.id,
         user_id=user.id,
@@ -183,8 +206,15 @@ async def send_cbt_message(
     )
     db.add(user_msg)
 
-    reply = await generate_cbt_reply(history=history, trigger_mood=session.trigger_mood)
-    asst_blob, asst_kv = encrypt_cbt_content(reply.content, key_b64, key_ver, aad=aad)
+    reply = await generate_cbt_reply(
+        history=history,
+        trigger_mood=session.trigger_mood,
+        allow_cloud_ai=payload.allow_cloud_ai,
+    )
+    asst_aad = cbt_message_aad(
+        user_id=user.id, session_id=session.id, role="assistant", key_version=key_ver
+    )
+    asst_blob, asst_kv = encrypt_cbt_content(reply.content, key_b64, key_ver, aad=asst_aad)
     assistant_msg = CbtMessage(
         session_id=session.id,
         user_id=user.id,
@@ -203,8 +233,8 @@ async def send_cbt_message(
 
     return CbtChatResponse(
         session=CbtSessionResponse.model_validate(session),
-        user_message=_decrypt_message(user_msg),
-        assistant_message=_decrypt_message(assistant_msg),
+        user_message=_decrypt_message(user_msg, keyring),
+        assistant_message=_decrypt_message(assistant_msg, keyring),
     )
 
 

@@ -1,8 +1,11 @@
 import hashlib
-from datetime import date
-from typing import List, Optional
+import logging
+from datetime import date, datetime, timezone
+from typing import Awaitable, List, Optional, TypeVar
+from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
+import httpx
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,11 +19,33 @@ from app.schemas.body import (
     ProgressPhotoPublicResponse,
 )
 from app.services import daily_metrics, quiz as quiz_service
-from app.services.body_fat import calculate_us_navy_body_fat
+from app.services.body_metrics import calculate_us_navy_body_fat
 from app.services.prediction_storage import InvalidImageError, MAX_IMAGE_BYTES
 from app.services.progress_photo_storage import get_progress_photo_storage
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/body", tags=["Body Composition"])
+_T = TypeVar("_T")
+
+
+async def _call_storage(coro: Awaitable[_T]) -> _T:
+    try:
+        return await coro
+    except httpx.HTTPError as exc:
+        logger.warning("Progress photo storage upstream failed: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Private photo storage is temporarily unavailable.",
+        ) from exc
+
+
+def _local_date_for(ts: datetime, tz_name: str) -> date:
+    try:
+        tz = ZoneInfo(tz_name)
+    except Exception:
+        tz = timezone.utc
+    aware = ts if ts.tzinfo is not None else ts.replace(tzinfo=timezone.utc)
+    return aware.astimezone(tz).date()
 
 
 @router.get("/measurements", response_model=List[BodyMeasurementResponse])
@@ -71,7 +96,7 @@ async def create_measurement(
                 detail="Both neck_cm and waist_cm are required to compute US Navy body fat.",
             )
         try:
-            bf = calculate_us_navy_body_fat(
+            body_fat_pct, body_fat_category = calculate_us_navy_body_fat(
                 gender=gender,
                 height_cm=height_cm,
                 neck_cm=payload.neck_cm,
@@ -80,8 +105,13 @@ async def create_measurement(
             )
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
-        body_fat_pct = bf.body_fat_pct
-        body_fat_category = bf.category
+
+    measured_at = payload.measured_at or datetime.now(timezone.utc)
+    resolved_local_date = (
+        payload.local_date
+        if payload.local_date is not None
+        else (_local_date_for(measured_at, user.timezone) if payload.measured_at else daily_metrics.local_today(user.timezone))
+    )
 
     row = BodyMeasurement(
         user_id=user.id,
@@ -91,7 +121,8 @@ async def create_measurement(
         hip_cm=payload.hip_cm,
         body_fat_pct=body_fat_pct,
         body_fat_category=body_fat_category,
-        local_date=payload.local_date or daily_metrics.local_today(user.timezone),
+        local_date=resolved_local_date,
+        measured_at=measured_at,
         notes=payload.notes.strip() if payload.notes else None,
     )
     db.add(row)
@@ -166,17 +197,25 @@ async def list_progress_photos(
 
 @router.post("/progress-photos", response_model=ProgressPhotoPublicResponse, status_code=status.HTTP_201_CREATED)
 async def upload_progress_photo(
+    request: Request,
     angle: ProgressPhotoAngle = Form(...),
     local_date: Optional[date] = Form(default=None),
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Uploads a private progress photo (PNG/JPEG/WebP, <= 10MB) for one of 3 angles."""
+    """Uploads a private progress photo (PNG/JPEG/WebP, <= 10MB, EXIF-stripped) for one of 3 angles."""
+    raw_cl = request.headers.get("content-length")
+    if raw_cl and raw_cl.isdigit() and int(raw_cl) > MAX_IMAGE_BYTES + 256 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="Image payload exceeds 10MB limit.",
+        )
+
     data = await _read_bounded_upload(file)
     storage = get_progress_photo_storage()
     try:
-        storage_path, mime = await storage.save_photo(user.id, data)
+        storage_path, mime, sanitized = await _call_storage(storage.save_photo(user.id, data))
     except InvalidImageError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
@@ -186,8 +225,8 @@ async def upload_progress_photo(
         storage_bucket=storage.bucket,
         storage_path=storage_path,
         mime_type=mime,
-        byte_size=len(data),
-        sha256=hashlib.sha256(data).hexdigest(),
+        byte_size=len(sanitized),
+        sha256=hashlib.sha256(sanitized).hexdigest(),
         local_date=local_date or daily_metrics.local_today(user.timezone),
     )
     db.add(photo)
@@ -195,7 +234,10 @@ async def upload_progress_photo(
         await db.commit()
     except Exception:
         await db.rollback()
-        await storage.delete_photo(user.id, storage_path)
+        try:
+            await storage.delete_photo(user.id, storage_path)
+        except Exception:
+            logger.warning("Failed to clean up orphaned progress photo object after DB error.")
         raise
     await db.refresh(photo)
     return _to_photo_response(photo)
@@ -215,7 +257,7 @@ async def get_progress_photo_image(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Progress photo not found")
 
     storage = get_progress_photo_storage()
-    result = await storage.read_photo(user.id, photo.storage_path)
+    result = await _call_storage(storage.read_photo(user.id, photo.storage_path))
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Progress photo asset missing")
     data, mime = result
@@ -223,7 +265,7 @@ async def get_progress_photo_image(
         content=data,
         media_type=mime,
         headers={
-            "Cache-Control": "private, max-age=3600",
+            "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
         },
     )
@@ -243,7 +285,7 @@ async def delete_progress_photo(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Progress photo not found")
 
     storage = get_progress_photo_storage()
-    await storage.delete_photo(user.id, photo.storage_path)
+    await _call_storage(storage.delete_photo(user.id, photo.storage_path))
     await db.delete(photo)
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

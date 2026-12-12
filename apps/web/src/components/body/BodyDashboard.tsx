@@ -23,10 +23,12 @@ const CATEGORY_LABELS: Record<BodyFatCategory, string> = {
   obese: "Cần giảm mỡ",
 };
 
+const FOCUS_RING =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const INPUT_CLASS =
-  "w-full rounded-xl border border-line bg-page px-3.5 py-2.5 text-sm text-ink transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
+  "w-full rounded-xl border border-line bg-page px-3.5 py-2.5 text-sm text-ink transition-colors focus:border-brand-text focus:outline-none focus:ring-2 focus:ring-brand/30";
 const BTN_PRIMARY =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-transform duration-150 hover:opacity-95 active:scale-[0.98] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-page";
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-contrast transition-colors hover:bg-brand-soft active:scale-[0.98] disabled:opacity-50 ${FOCUS_RING}`;
 
 function parseGender(value: string): Gender {
   return value === "male" ? "male" : "female";
@@ -159,15 +161,20 @@ export function BodyDashboard() {
       <header className="sticky top-0 z-30 border-b border-line bg-page/85 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-2.5">
           <div className="flex items-center gap-3">
-            <Link href={homeUrl()} aria-label="G-AI – trang chủ" className="flex shrink-0 items-center">
-              <BrandLogo variant="horizontal" size="sm" />
+            <Link href={homeUrl()} aria-label="G-AI – trang chủ" className={`flex shrink-0 items-center rounded-lg ${FOCUS_RING}`}>
+              <BrandLogo variant="horizontal" isLight size="sm" />
             </Link>
             <div className="border-l border-line pl-3">
               <h1 className="text-sm font-semibold leading-tight text-ink">Chỉ số Cơ thể</h1>
               <p className="text-xs text-ink-muted">US Navy % mỡ & Nhật ký vóc dáng</p>
             </div>
           </div>
-          <BackLink fallbackHref="/today" className="text-xs font-medium text-ink-muted hover:text-ink">
+          <BackLink
+            fallbackHref="/today"
+            aria-label="Quay lại trang trước"
+            title="Quay lại trang trước"
+            className={`inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-medium text-ink-muted hover:text-ink ${FOCUS_RING}`}
+          >
             Quay lại
           </BackLink>
         </div>
@@ -189,7 +196,7 @@ export function BodyDashboard() {
 
         {!loading && !loadError && !user && (
           <section className="rounded-2xl border border-line bg-surface p-6 text-center space-y-4">
-            <Ruler className="mx-auto h-8 w-8 text-accent" aria-hidden />
+            <Ruler className="mx-auto h-8 w-8 text-brand-text" aria-hidden />
             <div className="space-y-1">
               <h2 className="text-lg font-semibold">Đăng nhập để theo dõi % mỡ US Navy</h2>
               <p className="text-sm text-ink-muted">
@@ -390,7 +397,7 @@ export function BodyDashboard() {
                         <p className="font-medium tabular-nums">
                           {m.weight_kg.toFixed(1)} kg
                           {m.body_fat_pct !== null && (
-                            <span className="ml-2 text-accent">
+                            <span className="ml-2 text-brand-text">
                               • {m.body_fat_pct.toFixed(1)}%
                               {m.body_fat_category ? ` (${CATEGORY_LABELS[m.body_fat_category]})` : ""}
                             </span>
@@ -408,7 +415,7 @@ export function BodyDashboard() {
                         type="button"
                         onClick={() => handleDelete(m.id)}
                         aria-label={`Xóa bản ghi ngày ${m.local_date}`}
-                        className="rounded-lg p-2 text-ink-muted hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:text-danger ${FOCUS_RING}`}
                       >
                         <Trash2 className="h-4 w-4" aria-hidden />
                       </button>

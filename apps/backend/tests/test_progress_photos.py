@@ -74,7 +74,7 @@ async def test_progress_photos_crud_and_cross_user_isolation(client, tmp_path, m
     img = await client.get(p1["image_url"])
     assert img.status_code == 200
     assert img.content == VALID_PNG
-    assert img.headers["cache-control"].startswith("private")
+    assert img.headers["cache-control"] == "private, no-store"
     assert img.headers["x-content-type-options"] == "nosniff"
 
     # Cross-user isolation: user 2 gets 404 on image and delete, and empty list
@@ -92,3 +92,16 @@ async def test_progress_photos_crud_and_cross_user_isolation(client, tmp_path, m
     )
     assert (await client.delete(f"/api/v1/body/progress-photos/{p1['id']}")).status_code == 204
     assert (await client.get(p1["image_url"])).status_code == 404
+
+
+def test_strip_jpeg_exif_metadata():
+    from app.services.progress_photo_storage import strip_image_metadata
+
+    # Minimal JPEG: SOI + APP1 (fake GPS EXIF) + SOS + EOI
+    exif_payload = b"Exif\x00\x00GPS_LAT_10_762622"
+    app1 = b"\xff\xe1" + (len(exif_payload) + 2).to_bytes(2, "big") + exif_payload
+    jpeg = b"\xff\xd8" + app1 + b"\xff\xda\x00\x02\x00\xff\xd9"
+    cleaned = strip_image_metadata(jpeg, "image/jpeg")
+    assert b"GPS_LAT" not in cleaned
+    assert cleaned.startswith(b"\xff\xd8")
+    assert cleaned.endswith(b"\xff\xd9")

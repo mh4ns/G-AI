@@ -13,6 +13,7 @@ import {
   type ApiUser,
   type QuizAssessmentDTO,
 } from "@/lib/api-client";
+import { personalizedPlanFromDTO, planSessionStore } from "@/lib/plan-session-store";
 
 const TIMEZONE_OPTIONS = [
   "Asia/Ho_Chi_Minh",
@@ -44,10 +45,12 @@ function parseActivityLevel(value: string): ActivityLevel {
   return "moderately_active";
 }
 
+const FOCUS_RING =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const INPUT_CLASS =
-  "w-full rounded-xl border border-line bg-page px-3.5 py-2.5 text-sm text-ink transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
+  "w-full rounded-xl border border-line bg-page px-3.5 py-2.5 text-sm text-ink transition-colors focus:border-brand-text focus:outline-none focus:ring-2 focus:ring-brand/30";
 const BTN_PRIMARY =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-transform duration-150 hover:opacity-95 active:scale-[0.98] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-page";
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-contrast transition-colors hover:bg-brand-soft active:scale-[0.98] disabled:opacity-50 ${FOCUS_RING}`;
 
 export function ProfileView() {
   const router = useRouter();
@@ -116,10 +119,15 @@ export function ProfileView() {
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
+    const trimmed = fullName.trim();
+    if (trimmed.length < 2) {
+      setProfileStatus({ kind: "err", text: "Họ tên hiển thị cần ít nhất 2 ký tự." });
+      return;
+    }
     setProfileBusy(true);
     setProfileStatus(null);
     try {
-      const updated = await api.auth.updateProfile({ full_name: fullName.trim(), timezone });
+      const updated = await api.auth.updateProfile({ full_name: trimmed, timezone });
       setUser(updated);
       setProfileStatus({ kind: "ok", text: "Đã cập nhật hồ sơ cá nhân." });
     } catch (err) {
@@ -149,6 +157,9 @@ export function ProfileView() {
         activity_level: activityLevel,
       });
       setAssessment(updated);
+      if (updated.plan) {
+        planSessionStore.savePlan(personalizedPlanFromDTO(updated.plan));
+      }
       setRecalStatus({
         kind: "ok",
         text: `Đã tái hiệu chỉnh TDEE (${Math.round(updated.plan?.tdee ?? 0)} kcal) và mục tiêu ${updated.plan?.daily_calorie_target ?? 0} kcal/ngày.`,
@@ -195,8 +206,11 @@ export function ProfileView() {
   }
 
   async function handleLogout() {
-    await api.auth.logout();
-    router.push("/login");
+    try {
+      await api.auth.logout();
+    } finally {
+      router.push("/login");
+    }
   }
 
   return (
@@ -204,15 +218,20 @@ export function ProfileView() {
       <header className="sticky top-0 z-30 border-b border-line bg-page/85 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-2.5">
           <div className="flex items-center gap-3">
-            <Link href={homeUrl()} aria-label="G-AI – trang chủ" className="flex shrink-0 items-center">
-              <BrandLogo variant="horizontal" size="sm" />
+            <Link href={homeUrl()} aria-label="G-AI – trang chủ" className={`flex shrink-0 items-center rounded-lg ${FOCUS_RING}`}>
+              <BrandLogo variant="horizontal" isLight size="sm" />
             </Link>
             <div className="border-l border-line pl-3">
               <h1 className="text-sm font-semibold leading-tight text-ink">Hồ sơ & Lộ trình</h1>
               <p className="text-xs text-ink-muted">Tài khoản, TDEE và bảo mật</p>
             </div>
           </div>
-          <BackLink fallbackHref="/today" className="text-xs font-medium text-ink-muted hover:text-ink">
+          <BackLink
+            fallbackHref="/today"
+            aria-label="Quay lại trang trước"
+            title="Quay lại trang trước"
+            className={`inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-medium text-ink-muted hover:text-ink ${FOCUS_RING}`}
+          >
             Quay lại
           </BackLink>
         </div>
@@ -234,7 +253,7 @@ export function ProfileView() {
 
         {!loading && !loadError && !user && (
           <section className="rounded-2xl border border-line bg-surface p-6 text-center space-y-4">
-            <UserCheck className="mx-auto h-8 w-8 text-accent" aria-hidden />
+            <UserCheck className="mx-auto h-8 w-8 text-brand-text" aria-hidden />
             <div className="space-y-1">
               <h2 className="text-lg font-semibold">Đăng nhập để quản lý hồ sơ</h2>
               <p className="text-sm text-ink-muted">
@@ -259,7 +278,7 @@ export function ProfileView() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-xs font-medium text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-xs font-medium text-ink-muted hover:text-ink ${FOCUS_RING}`}
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden />
                   Đăng xuất
@@ -428,7 +447,7 @@ export function ProfileView() {
             {/* Change password */}
             <section className="rounded-2xl border border-line bg-surface p-5 space-y-4">
               <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-accent" aria-hidden />
+                <KeyRound className="h-4 w-4 text-brand-text" aria-hidden />
                 <h2 className="text-base font-semibold">Đổi mật khẩu</h2>
               </div>
 

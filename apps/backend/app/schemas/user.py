@@ -63,6 +63,8 @@ class PasswordResetConfirm(BaseModel):
 
 
 class UserProfileUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     full_name: Optional[str] = Field(None, min_length=2, max_length=100)
     timezone: Optional[str] = Field(None, max_length=64)
 

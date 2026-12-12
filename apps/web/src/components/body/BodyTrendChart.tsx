@@ -13,7 +13,7 @@ export function BodyTrendChart({ measurements }: BodyTrendChartProps) {
   if (points.length < 2) {
     return (
       <p className="rounded-xl border border-dashed border-line p-4 text-xs text-ink-muted">
-        Cần ít nhất 2 lần ghi nhận để vẽ biểu đồ xu hướng cân nặng & % mỡ.
+        Cần ít nhất 2 lần ghi nhận để vẽ biểu đồ xu hướng cân nặng.
       </p>
     );
   }
@@ -55,12 +55,12 @@ export function BodyTrendChart({ measurements }: BodyTrendChartProps) {
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="text-accent"
+          className="text-brand"
           points={polyline}
         />
         {coords.map((c, idx) => (
           <g key={`${c.label}-${idx}`}>
-            <circle cx={c.x} cy={c.y} r="4" className="fill-accent" />
+            <circle cx={c.x} cy={c.y} r="4" className="fill-brand" />
             {(idx === 0 || idx === coords.length - 1) && (
               <text
                 x={c.x}

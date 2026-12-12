@@ -16,18 +16,22 @@ from app.services.cbt_crypto import (
 def test_cbt_crypto_roundtrip_and_aad_tamper_detection():
     key_b64 = generate_cbt_key()
     secret_text = "Hôm nay mình rất căng thẳng và muốn ăn đồ ngọt lúc 11 giờ đêm."
-    aad = cbt_message_aad(user_id=10, session_id=5)
+    aad = cbt_message_aad(user_id=10, session_id=5, role="user", key_version=1)
     blob, kv = encrypt_cbt_content(secret_text, key_b64, 1, aad=aad)
     assert secret_text.encode("utf-8") not in blob
 
     recovered = decrypt_cbt_content(blob, {kv: key_b64}, kv, aad=aad)
     assert recovered == secret_text
 
-    # Wrong user_id or session_id in AAD must fail authentication
+    # Wrong user_id, session_id, or role in AAD must fail authentication
     with pytest.raises(ValueError, match="Failed to authenticate"):
-        decrypt_cbt_content(blob, {kv: key_b64}, kv, aad=cbt_message_aad(user_id=11, session_id=5))
+        decrypt_cbt_content(
+            blob, {kv: key_b64}, kv, aad=cbt_message_aad(user_id=11, session_id=5, role="user", key_version=1)
+        )
     with pytest.raises(ValueError, match="Failed to authenticate"):
-        decrypt_cbt_content(blob, {kv: key_b64}, kv, aad=cbt_message_aad(user_id=10, session_id=6))
+        decrypt_cbt_content(
+            blob, {kv: key_b64}, kv, aad=cbt_message_aad(user_id=10, session_id=5, role="assistant", key_version=1)
+        )
 
 
 def test_cbt_crypto_fails_closed_in_production_without_key(monkeypatch):
@@ -68,6 +72,9 @@ async def test_mind_chat_encrypts_at_rest_isolates_users_and_rate_limits(client,
     assert res.status_code == 201
     body = res.json()
     session_id = body["session"]["id"]
+    # Session title must NEVER store raw plaintext journal text
+    assert "trà sữa" not in body["session"]["title"].lower()
+    assert "deadline" not in body["session"]["title"].lower()
     assert body["user_message"]["content"] == plain_note
     assert len(body["assistant_message"]["content"]) > 20
     assert len(body["assistant_message"]["suggested_actions"]) >= 1
@@ -111,3 +118,33 @@ async def test_mind_chat_encrypts_at_rest_isolates_users_and_rate_limits(client,
     limited = await client.post("/api/v1/mind/chat", json={"message": "msg 3"})
     assert limited.status_code == 429
     assert "retry-after" in limited.headers
+
+
+@pytest.mark.asyncio
+async def test_cbt_key_rotation_reads_previous_version_messages(client, monkeypatch):
+    import json
+
+    key_v1 = generate_cbt_key()
+    key_v2 = generate_cbt_key()
+    monkeypatch.setattr(settings, "CBT_ENCRYPTION_KEY", key_v1)
+    monkeypatch.setattr(settings, "CBT_ENCRYPTION_KEY_VERSION", 1)
+    monkeypatch.setattr(settings, "CBT_ENCRYPTION_KEYS_JSON", None)
+
+    await _register(client, "mind-rot@example.com")
+    r1 = await client.post("/api/v1/mind/chat", json={"message": "Tin nhắn dưới khóa v1"})
+    assert r1.status_code == 201
+    sid = r1.json()["session"]["id"]
+
+    # Rotate active key to v2 while retaining v1 in CBT_ENCRYPTION_KEYS_JSON
+    monkeypatch.setattr(settings, "CBT_ENCRYPTION_KEY", key_v2)
+    monkeypatch.setattr(settings, "CBT_ENCRYPTION_KEY_VERSION", 2)
+    monkeypatch.setattr(settings, "CBT_ENCRYPTION_KEYS_JSON", json.dumps({"1": key_v1}))
+
+    r2 = await client.post("/api/v1/mind/chat", json={"session_id": sid, "message": "Tin nhắn dưới khóa v2"})
+    assert r2.status_code == 201
+
+    detail = await client.get(f"/api/v1/mind/sessions/{sid}")
+    assert detail.status_code == 200
+    contents = [m["content"] for m in detail.json()["messages"]]
+    assert "Tin nhắn dưới khóa v1" in contents
+    assert "Tin nhắn dưới khóa v2" in contents

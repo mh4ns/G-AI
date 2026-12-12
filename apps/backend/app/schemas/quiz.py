@@ -61,6 +61,8 @@ class QuizSubmitRequest(BaseModel):
 
 
 class QuizRecalibrateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     current_weight_kg: Optional[float] = Field(None, ge=30.0, le=250.0)
     target_weight_kg: Optional[float] = Field(None, ge=30.0, le=250.0)
     height_cm: Optional[float] = Field(None, ge=100.0, le=250.0)

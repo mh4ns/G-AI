@@ -11,6 +11,8 @@ const ANGLE_LABELS: Record<ProgressPhotoAngle, string> = {
 };
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const FOCUS_RING =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 export function ProgressPhotosSection() {
   const [photos, setPhotos] = useState<ApiProgressPhoto[]>([]);
@@ -105,7 +107,7 @@ export function ProgressPhotosSection() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold flex items-center gap-2">
-            <Camera className="h-4 w-4 text-accent" aria-hidden />
+            <Camera className="h-4 w-4 text-brand-text" aria-hidden />
             Nhật ký ảnh 3 góc (Kho riêng tư)
           </h2>
           <p className="text-xs text-ink-muted">
@@ -124,14 +126,14 @@ export function ProgressPhotosSection() {
               const v = e.target.value;
               if (v === "front" || v === "side" || v === "back") setUploadAngle(v);
             }}
-            className="rounded-xl border border-line bg-page px-3 py-2 text-xs font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+            className="min-h-10 rounded-xl border border-line bg-page px-3 py-2 text-xs font-medium text-ink focus:border-brand-text focus:outline-none focus:ring-2 focus:ring-brand/30"
           >
             <option value="front">Chính diện</option>
             <option value="side">Nghiêng</option>
             <option value="back">Sau lưng</option>
           </select>
 
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-transform duration-150 hover:opacity-95 active:scale-[0.98] focus-within:ring-2 focus-within:ring-accent">
+          <label className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-semibold text-brand-contrast transition-colors hover:bg-brand-soft active:scale-[0.98] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
             <Upload className="h-3.5 w-3.5" aria-hidden />
             {uploading ? "Đang tải..." : "Tải ảnh lên"}
             <input
@@ -165,9 +167,9 @@ export function ProgressPhotosSection() {
               role="tab"
               aria-selected={active}
               onClick={() => setFilterAngle(tab)}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+              className={`min-h-9 rounded-full px-3 py-1 text-xs font-medium transition-colors ${FOCUS_RING} ${
                 active
-                  ? "bg-accent text-white"
+                  ? "bg-brand text-brand-contrast"
                   : "border border-line bg-page text-ink-muted hover:text-ink"
               }`}
             >
@@ -178,18 +180,24 @@ export function ProgressPhotosSection() {
       </div>
 
       {/* Before / After Comparison Slider */}
-      {effectiveBefore && effectiveAfter && effectiveBefore.id !== effectiveAfter.id && (
+      {effectiveBefore && effectiveAfter && filteredPhotos.length >= 2 && (
         <div className="space-y-3 rounded-xl border border-line bg-page p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
-              <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden />
+              <SlidersHorizontal className="h-3.5 w-3.5 text-brand-text" aria-hidden />
               So sánh Trước / Sau
             </span>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <select
                 aria-label="Chọn ảnh Trước"
                 value={effectiveBefore.id}
-                onChange={(e) => setBeforeId(Number(e.target.value))}
+                onChange={(e) => {
+                  const nextBefore = Number(e.target.value);
+                  if (nextBefore === effectiveAfter.id) {
+                    setAfterId(effectiveBefore.id);
+                  }
+                  setBeforeId(nextBefore);
+                }}
                 className="rounded-lg border border-line bg-surface px-2 py-1 text-xs"
               >
                 {filteredPhotos.map((p) => (
@@ -201,7 +209,13 @@ export function ProgressPhotosSection() {
               <select
                 aria-label="Chọn ảnh Sau"
                 value={effectiveAfter.id}
-                onChange={(e) => setAfterId(Number(e.target.value))}
+                onChange={(e) => {
+                  const nextAfter = Number(e.target.value);
+                  if (nextAfter === effectiveBefore.id) {
+                    setBeforeId(effectiveAfter.id);
+                  }
+                  setAfterId(nextAfter);
+                }}
                 className="rounded-lg border border-line bg-surface px-2 py-1 text-xs"
               >
                 {filteredPhotos.map((p) => (
@@ -248,7 +262,7 @@ export function ProgressPhotosSection() {
               max={95}
               value={splitPct}
               onChange={(e) => setSplitPct(Number(e.target.value))}
-              className="w-full accent-accent"
+              className="w-full accent-brand"
             />
           </label>
         </div>
@@ -287,7 +301,7 @@ export function ProgressPhotosSection() {
                   type="button"
                   onClick={() => handleDelete(photo.id)}
                   aria-label={`Xóa ảnh ngày ${photo.local_date}`}
-                  className="rounded-lg p-1.5 text-ink-muted hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:text-danger ${FOCUS_RING}`}
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden />
                 </button>

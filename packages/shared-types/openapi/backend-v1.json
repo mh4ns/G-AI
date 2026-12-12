@@ -278,6 +278,11 @@
       "CbtChatRequest": {
         "additionalProperties": false,
         "properties": {
+          "allow_cloud_ai": {
+            "default": false,
+            "title": "Allow Cloud Ai",
+            "type": "boolean"
+          },
           "message": {
             "maxLength": 2000,
             "minLength": 1,
@@ -1986,6 +1991,7 @@
         "type": "object"
       },
       "QuizRecalibrateRequest": {
+        "additionalProperties": false,
         "properties": {
           "activity_level": {
             "anyOf": [
@@ -2369,6 +2375,7 @@
         "type": "object"
       },
       "UserProfileUpdate": {
+        "additionalProperties": false,
         "properties": {
           "full_name": {
             "anyOf": [
@@ -3225,7 +3232,7 @@
         ]
       },
       "post": {
-        "description": "Uploads a private progress photo (PNG/JPEG/WebP, <= 10MB) for one of 3 angles.",
+        "description": "Uploads a private progress photo (PNG/JPEG/WebP, <= 10MB, EXIF-stripped) for one of 3 angles.",
         "operationId": "upload_progress_photo_api_v1_body_progress_photos_post",
         "requestBody": {
           "content": {
