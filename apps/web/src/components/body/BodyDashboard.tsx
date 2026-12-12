@@ -13,6 +13,7 @@ import {
   type ApiUser,
 } from "@/lib/api-client";
 import { BodyTrendChart } from "./BodyTrendChart";
+import { ProgressPhotosSection } from "./ProgressPhotosSection";
 
 const CATEGORY_LABELS: Record<BodyFatCategory, string> = {
   essential: "Mỡ thiết yếu",
@@ -372,6 +373,9 @@ export function BodyDashboard() {
             <section className="rounded-2xl border border-line bg-surface p-5">
               <BodyTrendChart measurements={measurements} />
             </section>
+
+            {/* Progress photos (UC-4.2) */}
+            <ProgressPhotosSection />
 
             {/* History */}
             <section className="rounded-2xl border border-line bg-surface p-5 space-y-3">

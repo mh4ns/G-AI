@@ -20,6 +20,8 @@ import type {
   MealType,
   PasswordChangeRequest,
   PersonalizedPlanDTO,
+  ProgressPhotoAngle,
+  ProgressPhotoDTO,
   QuizAssessmentDTO,
   QuizRecalibrateRequest,
   QuizSubmitRequest,
@@ -50,6 +52,8 @@ export type {
   FastingProtocol,
   MealType,
   PersonalizedPlanDTO,
+  ProgressPhotoAngle,
+  ProgressPhotoDTO,
   QuizAssessmentDTO,
   SessionDTO,
 };
@@ -68,6 +72,7 @@ export type ApiExercise = ExerciseDTO;
 export type ApiWorkoutRoutine = WorkoutRoutineDTO;
 export type ApiBodyMeasurement = BodyMeasurementDTO;
 export type ApiBodyMeasurementCreate = BodyMeasurementCreateRequest;
+export type ApiProgressPhoto = ProgressPhotoDTO;
 
 // --- Endpoints ----------------------------------------------------------------
 
@@ -131,6 +136,35 @@ export const api = {
     createMeasurement: (payload: ApiBodyMeasurementCreate) =>
       post<ApiBodyMeasurement>("/body/measurements", payload),
     deleteMeasurement: (id: number) => del<void>(`/body/measurements/${id}`),
+    listProgressPhotos: (angle?: ProgressPhotoAngle, limit = 60) =>
+      request<ApiProgressPhoto[]>(
+        angle
+          ? `/body/progress-photos?angle=${encodeURIComponent(angle)}&limit=${limit}`
+          : `/body/progress-photos?limit=${limit}`
+      ),
+    uploadProgressPhoto: async (file: File, angle: ProgressPhotoAngle, localDate?: string): Promise<ApiProgressPhoto> => {
+      const form = new FormData();
+      form.append("angle", angle);
+      if (localDate) form.append("local_date", localDate);
+      form.append("file", file);
+      const res = await fetch(`${API_BASE}/body/progress-photos`, {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      });
+      if (!res.ok) {
+        let message = res.statusText || "Upload failed";
+        try {
+          const data = await res.json();
+          if (typeof data?.detail === "string") message = data.detail;
+        } catch {
+          // ignore non-json error body
+        }
+        throw new ApiError(res.status, message);
+      }
+      return res.json();
+    },
+    deleteProgressPhoto: (id: number) => del<void>(`/body/progress-photos/${id}`),
   },
 };
 

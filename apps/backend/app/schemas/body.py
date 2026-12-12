@@ -28,3 +28,18 @@ class BodyMeasurementResponse(BaseModel):
     local_date: date
     measured_at: datetime
     notes: Optional[str] = None
+
+
+ProgressPhotoAngle = Literal["front", "side", "back"]
+
+
+class ProgressPhotoResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    angle: ProgressPhotoAngle
+    mime_type: str
+    byte_size: int
+    local_date: date
+    taken_at: datetime
+    image_url: str

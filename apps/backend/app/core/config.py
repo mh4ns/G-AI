@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     SUPABASE_SECRET_KEY: Optional[str] = None
     PREDICTION_STORAGE_BUCKET: str = "predictions"
     PREDICTION_STORAGE_DIR: Optional[str] = None
+    PROGRESS_PHOTO_STORAGE_BUCKET: str = "progress-photos"
+    PROGRESS_PHOTO_STORAGE_DIR: Optional[str] = None
 
     # Application-layer encryption for CBT messages (AES-256-GCM, base64-encoded 32-byte key)
     CBT_ENCRYPTION_KEY: Optional[str] = None

@@ -298,6 +298,17 @@ export interface BodyMeasurementDTO {
   notes: string | null;
 }
 
+/** GET /body/progress-photos, POST /body/progress-photos (201) */
+export interface ProgressPhotoDTO {
+  id: number;
+  angle: ProgressPhotoAngle;
+  mime_type: string;
+  byte_size: number;
+  local_date: string;
+  taken_at: string;
+  image_url: string;
+}
+
 // --- Validation Errors --------------------------------------------------------
 
 export interface ValidationErrorItem {

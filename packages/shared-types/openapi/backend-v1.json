@@ -210,6 +210,42 @@
         "title": "BodyMeasurementResponse",
         "type": "object"
       },
+      "Body_upload_progress_photo_api_v1_body_progress_photos_post": {
+        "properties": {
+          "angle": {
+            "enum": [
+              "front",
+              "side",
+              "back"
+            ],
+            "title": "Angle",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "local_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Date"
+          }
+        },
+        "required": [
+          "angle",
+          "file"
+        ],
+        "title": "Body_upload_progress_photo_api_v1_body_progress_photos_post",
+        "type": "object"
+      },
       "CaloriesUpdateRequest": {
         "properties": {
           "amount_kcal": {
@@ -1602,6 +1638,56 @@
         "title": "ProductResponse",
         "type": "object"
       },
+      "ProgressPhotoResponse": {
+        "properties": {
+          "angle": {
+            "enum": [
+              "front",
+              "side",
+              "back"
+            ],
+            "title": "Angle",
+            "type": "string"
+          },
+          "byte_size": {
+            "title": "Byte Size",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "local_date": {
+            "format": "date",
+            "title": "Local Date",
+            "type": "string"
+          },
+          "mime_type": {
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "taken_at": {
+            "format": "date-time",
+            "title": "Taken At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "angle",
+          "mime_type",
+          "byte_size",
+          "local_date",
+          "taken_at",
+          "image_url"
+        ],
+        "title": "ProgressPhotoResponse",
+        "type": "object"
+      },
       "QuizAssessmentResponse": {
         "properties": {
           "activity_level": {
@@ -2870,6 +2956,214 @@
           }
         ],
         "summary": "Delete Measurement",
+        "tags": [
+          "Body Composition"
+        ]
+      }
+    },
+    "/api/v1/body/progress-photos": {
+      "get": {
+        "description": "Lists the signed-in user's progress photos, optionally filtered by angle.",
+        "operationId": "list_progress_photos_api_v1_body_progress_photos_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "angle",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "front",
+                    "side",
+                    "back"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Angle"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 60,
+              "maximum": 120,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProgressPhotoResponse"
+                  },
+                  "title": "Response List Progress Photos Api V1 Body Progress Photos Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Progress Photos",
+        "tags": [
+          "Body Composition"
+        ]
+      },
+      "post": {
+        "description": "Uploads a private progress photo (PNG/JPEG/WebP, <= 10MB) for one of 3 angles.",
+        "operationId": "upload_progress_photo_api_v1_body_progress_photos_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_progress_photo_api_v1_body_progress_photos_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressPhotoResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload Progress Photo",
+        "tags": [
+          "Body Composition"
+        ]
+      }
+    },
+    "/api/v1/body/progress-photos/{photo_id}": {
+      "delete": {
+        "description": "Deletes a progress photo and its private storage object (404 if not owned).",
+        "operationId": "delete_progress_photo_api_v1_body_progress_photos__photo_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "title": "Photo Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Progress Photo",
+        "tags": [
+          "Body Composition"
+        ]
+      }
+    },
+    "/api/v1/body/progress-photos/{photo_id}/image": {
+      "get": {
+        "description": "Streams a private progress photo owned by the current user (404 otherwise).",
+        "operationId": "get_progress_photo_image_api_v1_body_progress_photos__photo_id__image_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "title": "Photo Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Progress Photo Image",
         "tags": [
           "Body Composition"
         ]
