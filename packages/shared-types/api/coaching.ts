@@ -139,6 +139,20 @@ export interface MealLogDayDTO {
 
 export type AgeGroup = '18-29' | '30-39' | '40-49' | '50+';
 
+export interface UserProfileUpdateRequest {
+  full_name?: string;
+  timezone?: string;
+}
+
+export interface QuizRecalibrateRequest {
+  current_weight_kg?: number;
+  target_weight_kg?: number;
+  height_cm?: number;
+  age?: number;
+  activity_level?: ActivityLevel;
+  primary_goal?: string;
+}
+
 export interface QuizSubmitRequest {
   session_id: string;
   archetype?: AthleticArchetype | null;

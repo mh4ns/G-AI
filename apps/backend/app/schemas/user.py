@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 from zoneinfo import available_timezones
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 _VALID_TIMEZONES = frozenset(available_timezones())
 
@@ -60,6 +60,37 @@ class PasswordResetRequest(BaseModel):
 class PasswordResetConfirm(BaseModel):
     token: str = Field(..., min_length=16, max_length=256)
     new_password: str = Field(..., min_length=8, max_length=128)
+
+
+class UserProfileUpdate(BaseModel):
+    full_name: Optional[str] = Field(None, min_length=2, max_length=100)
+    timezone: Optional[str] = Field(None, max_length=64)
+
+    @field_validator("full_name")
+    @classmethod
+    def _strip_full_name(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("full_name must be at least 2 characters")
+        return cleaned
+
+    @field_validator("timezone")
+    @classmethod
+    def _validate_timezone(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        tz = value.strip()
+        if not tz or tz not in _VALID_TIMEZONES:
+            raise ValueError(f"Unknown IANA timezone: {value!r}")
+        return tz
+
+    @model_validator(mode="after")
+    def _require_any_field(self) -> "UserProfileUpdate":
+        if self.full_name is None and self.timezone is None:
+            raise ValueError("At least one of full_name or timezone must be provided")
+        return self
 
 
 class MessageResponse(BaseModel):

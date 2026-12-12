@@ -26,6 +26,7 @@ from app.schemas.user import (
     Token,
     UserCreate,
     UserLogin,
+    UserProfileUpdate,
     UserResponse,
 )
 from app.services import login_throttle
@@ -316,4 +317,20 @@ async def confirm_password_reset(
 
 @router.get("/me", response_model=UserResponse)
 async def me(user: User = Depends(get_current_user)):
+    return user
+
+
+@router.patch("/me", response_model=UserResponse)
+async def update_me(
+    payload: UserProfileUpdate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Updates the signed-in user's display name and/or IANA timezone."""
+    if payload.full_name is not None:
+        user.full_name = payload.full_name
+    if payload.timezone is not None:
+        user.timezone = payload.timezone
+    await db.commit()
+    await db.refresh(user)
     return user

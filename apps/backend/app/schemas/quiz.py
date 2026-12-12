@@ -60,6 +60,31 @@ class QuizSubmitRequest(BaseModel):
         return self
 
 
+class QuizRecalibrateRequest(BaseModel):
+    current_weight_kg: Optional[float] = Field(None, ge=30.0, le=250.0)
+    target_weight_kg: Optional[float] = Field(None, ge=30.0, le=250.0)
+    height_cm: Optional[float] = Field(None, ge=100.0, le=250.0)
+    age: Optional[int] = Field(None, ge=13, le=100)
+    activity_level: Optional[Literal["sedentary", "lightly_active", "moderately_active", "very_active"]] = None
+    primary_goal: Optional[str] = Field(None, min_length=1, max_length=50, pattern=r"^[a-z_]+$")
+
+    @model_validator(mode="after")
+    def _require_any_field(self) -> "QuizRecalibrateRequest":
+        if all(
+            getattr(self, field) is None
+            for field in (
+                "current_weight_kg",
+                "target_weight_kg",
+                "height_cm",
+                "age",
+                "activity_level",
+                "primary_goal",
+            )
+        ):
+            raise ValueError("Provide at least one field to recalibrate the plan")
+        return self
+
+
 class PersonalizedPlanResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

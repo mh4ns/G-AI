@@ -16,13 +16,16 @@ import type {
   MealLogDTO,
   MealLogDayDTO,
   MealType,
+  PasswordChangeRequest,
   PersonalizedPlanDTO,
   QuizAssessmentDTO,
+  QuizRecalibrateRequest,
   QuizSubmitRequest,
   SessionDTO,
   TodaySummaryDTO,
   TodaySummaryDayDTO,
   UserDTO,
+  UserProfileUpdateRequest,
   WorkoutLogCreateRequest,
   WorkoutRoutineDTO,
 } from "@g-ai/shared-types";
@@ -33,6 +36,9 @@ const request = createApiRequest();
 
 const post = <T>(path: string, data?: unknown) =>
   request<T>(path, { method: "POST", body: data === undefined ? undefined : JSON.stringify(data) });
+
+const patch = <T>(path: string, data?: unknown) =>
+  request<T>(path, { method: "PATCH", body: data === undefined ? undefined : JSON.stringify(data) });
 
 const del = <T = void>(path: string) => request<T>(path, { method: "DELETE" });
 
@@ -64,6 +70,8 @@ export type ApiWorkoutRoutine = WorkoutRoutineDTO;
 export const api = {
   auth: {
     me: () => request<ApiUser>("/auth/me"),
+    updateProfile: (payload: UserProfileUpdateRequest) => patch<ApiUser>("/auth/me", payload),
+    changePassword: (payload: PasswordChangeRequest) => post<SessionDTO>("/auth/password", payload),
     login: (email: string, password: string) => post<SessionDTO>("/auth/login", { email, password }),
     register: (email: string, password: string, full_name: string) =>
       post<SessionDTO>("/auth/register", { email, password, full_name }),
@@ -79,6 +87,8 @@ export const api = {
   quiz: {
     submit: (payload: ApiQuizSubmit) => post<QuizAssessmentDTO>("/quiz/submit", payload),
     myPlan: () => request<PersonalizedPlanDTO>("/quiz/plans/me"),
+    latestAssessment: () => request<QuizAssessmentDTO>("/quiz/assessments/latest"),
+    recalibrate: (payload: QuizRecalibrateRequest) => post<QuizAssessmentDTO>("/quiz/recalibrate", payload),
   },
   today: {
     get: () => request<ApiDailyMetric>("/today"),
