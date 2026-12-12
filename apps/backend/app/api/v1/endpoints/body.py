@@ -13,7 +13,7 @@ from app.schemas.body import (
     BodyMeasurementCreateRequest,
     BodyMeasurementResponse,
     ProgressPhotoAngle,
-    ProgressPhotoResponse,
+    ProgressPhotoPublicResponse,
 )
 from app.services import daily_metrics, quiz as quiz_service
 from app.services.body_fat import calculate_us_navy_body_fat
@@ -120,11 +120,11 @@ async def delete_measurement(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-def _to_photo_response(photo: ProgressPhoto) -> ProgressPhotoResponse:
-    return ProgressPhotoResponse(
+def _to_photo_response(photo: ProgressPhoto) -> ProgressPhotoPublicResponse:
+    return ProgressPhotoPublicResponse(
         id=photo.id,
         angle=photo.angle,  # type: ignore[arg-type]
-        mime_type=photo.mime_type,
+        mime_type=photo.mime_type,  # type: ignore[arg-type]
         byte_size=photo.byte_size,
         local_date=photo.local_date,
         taken_at=photo.taken_at,
@@ -148,7 +148,7 @@ async def _read_bounded_upload(upload: UploadFile) -> bytes:
     return bytes(buf)
 
 
-@router.get("/progress-photos", response_model=List[ProgressPhotoResponse])
+@router.get("/progress-photos", response_model=List[ProgressPhotoPublicResponse])
 async def list_progress_photos(
     angle: Optional[ProgressPhotoAngle] = Query(default=None),
     limit: int = Query(60, ge=1, le=120),
@@ -164,7 +164,7 @@ async def list_progress_photos(
     return [_to_photo_response(row) for row in rows]
 
 
-@router.post("/progress-photos", response_model=ProgressPhotoResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/progress-photos", response_model=ProgressPhotoPublicResponse, status_code=status.HTTP_201_CREATED)
 async def upload_progress_photo(
     angle: ProgressPhotoAngle = Form(...),
     local_date: Optional[date] = Form(default=None),

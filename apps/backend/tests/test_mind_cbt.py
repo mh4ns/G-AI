@@ -1,39 +1,40 @@
-import base64
-import os
-
 import pytest
-from cryptography.exceptions import InvalidTag
 from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.database import async_session_maker
 from app.models import CbtMessage
-from app.services.cbt_crypto import decrypt_cbt_content, encrypt_cbt_content
+from app.services.cbt_crypto import (
+    cbt_message_aad,
+    decrypt_cbt_content,
+    encrypt_cbt_content,
+    generate_cbt_key,
+    resolve_cbt_key_b64,
+)
 
 
-def test_cbt_crypto_roundtrip_and_aad_tamper_detection(monkeypatch):
-    key_b64 = base64.b64encode(os.urandom(32)).decode("ascii")
-    monkeypatch.setattr(settings, "CBT_ENCRYPTION_KEY", key_b64)
-
+def test_cbt_crypto_roundtrip_and_aad_tamper_detection():
+    key_b64 = generate_cbt_key()
     secret_text = "Hôm nay mình rất căng thẳng và muốn ăn đồ ngọt lúc 11 giờ đêm."
-    blob = encrypt_cbt_content(secret_text, user_id=10, session_id=5, key_version=1)
+    aad = cbt_message_aad(user_id=10, session_id=5)
+    blob, kv = encrypt_cbt_content(secret_text, key_b64, 1, aad=aad)
     assert secret_text.encode("utf-8") not in blob
 
-    recovered = decrypt_cbt_content(blob, user_id=10, session_id=5, key_version=1)
+    recovered = decrypt_cbt_content(blob, {kv: key_b64}, kv, aad=aad)
     assert recovered == secret_text
 
     # Wrong user_id or session_id in AAD must fail authentication
-    with pytest.raises(InvalidTag):
-        decrypt_cbt_content(blob, user_id=11, session_id=5, key_version=1)
-    with pytest.raises(InvalidTag):
-        decrypt_cbt_content(blob, user_id=10, session_id=6, key_version=1)
+    with pytest.raises(ValueError, match="Failed to authenticate"):
+        decrypt_cbt_content(blob, {kv: key_b64}, kv, aad=cbt_message_aad(user_id=11, session_id=5))
+    with pytest.raises(ValueError, match="Failed to authenticate"):
+        decrypt_cbt_content(blob, {kv: key_b64}, kv, aad=cbt_message_aad(user_id=10, session_id=6))
 
 
 def test_cbt_crypto_fails_closed_in_production_without_key(monkeypatch):
     monkeypatch.setattr(settings, "ENVIRONMENT", "production")
     monkeypatch.setattr(settings, "CBT_ENCRYPTION_KEY", None)
     with pytest.raises(RuntimeError, match="CBT_ENCRYPTION_KEY"):
-        encrypt_cbt_content("hello", user_id=1, session_id=1, key_version=1)
+        resolve_cbt_key_b64()
 
 
 async def _register(client, email: str):

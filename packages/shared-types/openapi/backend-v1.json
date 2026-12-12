@@ -2,6 +2,7 @@
   "components": {
     "schemas": {
       "BodyMeasurementCreateRequest": {
+        "additionalProperties": false,
         "properties": {
           "gender": {
             "anyOf": [
@@ -34,8 +35,8 @@
           "hip_cm": {
             "anyOf": [
               {
-                "exclusiveMaximum": 240.0,
-                "exclusiveMinimum": 45.0,
+                "exclusiveMinimum": 0.0,
+                "maximum": 300.0,
                 "type": "number"
               },
               {
@@ -56,11 +57,23 @@
             ],
             "title": "Local Date"
           },
+          "measured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured At"
+          },
           "neck_cm": {
             "anyOf": [
               {
-                "exclusiveMaximum": 80.0,
-                "exclusiveMinimum": 15.0,
+                "exclusiveMinimum": 0.0,
+                "maximum": 100.0,
                 "type": "number"
               },
               {
@@ -72,7 +85,7 @@
           "notes": {
             "anyOf": [
               {
-                "maxLength": 500,
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -84,8 +97,8 @@
           "waist_cm": {
             "anyOf": [
               {
-                "exclusiveMaximum": 220.0,
-                "exclusiveMinimum": 35.0,
+                "exclusiveMinimum": 0.0,
+                "maximum": 300.0,
                 "type": "number"
               },
               {
@@ -263,6 +276,7 @@
         "type": "object"
       },
       "CbtChatRequest": {
+        "additionalProperties": false,
         "properties": {
           "message": {
             "maxLength": 2000,
@@ -343,11 +357,6 @@
             "type": "integer"
           },
           "role": {
-            "enum": [
-              "user",
-              "assistant",
-              "system"
-            ],
             "title": "Role",
             "type": "string"
           },
@@ -417,13 +426,6 @@
           "trigger_mood": {
             "anyOf": [
               {
-                "enum": [
-                  "stress",
-                  "craving",
-                  "fatigue",
-                  "anxiety",
-                  "neutral"
-                ],
                 "type": "string"
               },
               {
@@ -1818,7 +1820,8 @@
         "title": "ProductResponse",
         "type": "object"
       },
-      "ProgressPhotoResponse": {
+      "ProgressPhotoPublicResponse": {
+        "description": "Public wire response for progress photos (omits internal storage paths).",
         "properties": {
           "angle": {
             "enum": [
@@ -1847,6 +1850,11 @@
             "type": "string"
           },
           "mime_type": {
+            "enum": [
+              "image/webp",
+              "image/jpeg",
+              "image/png"
+            ],
             "title": "Mime Type",
             "type": "string"
           },
@@ -1865,7 +1873,7 @@
           "taken_at",
           "image_url"
         ],
-        "title": "ProgressPhotoResponse",
+        "title": "ProgressPhotoPublicResponse",
         "type": "object"
       },
       "QuizAssessmentResponse": {
@@ -3186,7 +3194,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ProgressPhotoResponse"
+                    "$ref": "#/components/schemas/ProgressPhotoPublicResponse"
                   },
                   "title": "Response List Progress Photos Api V1 Body Progress Photos Get",
                   "type": "array"
@@ -3234,7 +3242,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProgressPhotoResponse"
+                  "$ref": "#/components/schemas/ProgressPhotoPublicResponse"
                 }
               }
             },

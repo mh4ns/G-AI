@@ -17,23 +17,29 @@ from app.schemas.mind import (
     CbtSessionResponse,
 )
 from app.services import login_throttle
-from app.services.cbt_crypto import decrypt_cbt_content, encrypt_cbt_content
+from app.services.cbt_crypto import (
+    cbt_message_aad,
+    decrypt_cbt_content,
+    encrypt_cbt_content,
+    resolve_cbt_key_b64,
+)
 from app.services.mind_cbt import generate_cbt_reply
 
 router = APIRouter(prefix="/mind", tags=["Mind & CBT"])
 
 
 def _decrypt_message(row: CbtMessage) -> CbtMessageResponse:
+    key_b64 = resolve_cbt_key_b64()
     plaintext = decrypt_cbt_content(
         row.content_ciphertext,
-        user_id=row.user_id,
-        session_id=row.session_id,
-        key_version=row.key_version,
+        {row.key_version: key_b64},
+        row.key_version,
+        aad=cbt_message_aad(user_id=row.user_id, session_id=row.session_id),
     )
     return CbtMessageResponse(
         id=row.id,
         session_id=row.session_id,
-        role=row.role,  # type: ignore[arg-type]
+        role=row.role,
         content=plaintext,
         suggested_actions=list(row.suggested_actions or []),
         created_at=row.created_at,
@@ -149,14 +155,16 @@ async def send_cbt_message(
             )
         ).all()
     )
+    key_b64 = resolve_cbt_key_b64()
+    aad = cbt_message_aad(user_id=user.id, session_id=session.id)
     history = [
         {
             "role": r.role,
             "content": decrypt_cbt_content(
                 r.content_ciphertext,
-                user_id=r.user_id,
-                session_id=r.session_id,
-                key_version=r.key_version,
+                {r.key_version: key_b64},
+                r.key_version,
+                aad=aad,
             ),
         }
         for r in reversed(prev_rows)
@@ -164,27 +172,25 @@ async def send_cbt_message(
     history.append({"role": "user", "content": cleaned})
 
     key_ver = settings.CBT_ENCRYPTION_KEY_VERSION
+    user_blob, user_kv = encrypt_cbt_content(cleaned, key_b64, key_ver, aad=aad)
     user_msg = CbtMessage(
         session_id=session.id,
         user_id=user.id,
         role="user",
-        content_ciphertext=encrypt_cbt_content(
-            cleaned, user_id=user.id, session_id=session.id, key_version=key_ver
-        ),
-        key_version=key_ver,
+        content_ciphertext=user_blob,
+        key_version=user_kv,
         suggested_actions=[],
     )
     db.add(user_msg)
 
     reply = await generate_cbt_reply(history=history, trigger_mood=session.trigger_mood)
+    asst_blob, asst_kv = encrypt_cbt_content(reply.content, key_b64, key_ver, aad=aad)
     assistant_msg = CbtMessage(
         session_id=session.id,
         user_id=user.id,
         role="assistant",
-        content_ciphertext=encrypt_cbt_content(
-            reply.content, user_id=user.id, session_id=session.id, key_version=key_ver
-        ),
-        key_version=key_ver,
+        content_ciphertext=asst_blob,
+        key_version=asst_kv,
         suggested_actions=reply.suggested_actions,
     )
     db.add(assistant_msg)
