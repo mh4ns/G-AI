@@ -8,6 +8,8 @@
 
 import { API_BASE, ApiError, createApiRequest } from "@g-ai/ui/api";
 import type {
+  BodyMeasurementCreateRequest,
+  BodyMeasurementDTO,
   DailyMetricDTO,
   ExerciseDTO,
   FastingProtocol,
@@ -64,6 +66,8 @@ export type ApiQuizSubmit = QuizSubmitRequest;
 export type ApiWorkoutLogCreate = WorkoutLogCreateRequest;
 export type ApiExercise = ExerciseDTO;
 export type ApiWorkoutRoutine = WorkoutRoutineDTO;
+export type ApiBodyMeasurement = BodyMeasurementDTO;
+export type ApiBodyMeasurementCreate = BodyMeasurementCreateRequest;
 
 // --- Endpoints ----------------------------------------------------------------
 
@@ -121,6 +125,12 @@ export const api = {
     log: (payload: ApiWorkoutLogCreate) => post<{ id: number }>("/workouts/logs", payload),
     exercises: (init?: RequestInit) => request<ApiExercise[]>("/workouts/exercises", init),
     routines: (init?: RequestInit) => request<ApiWorkoutRoutine[]>("/workouts/routines", init),
+  },
+  body: {
+    listMeasurements: (limit = 30) => request<ApiBodyMeasurement[]>(`/body/measurements?limit=${limit}`),
+    createMeasurement: (payload: ApiBodyMeasurementCreate) =>
+      post<ApiBodyMeasurement>("/body/measurements", payload),
+    deleteMeasurement: (id: number) => del<void>(`/body/measurements/${id}`),
   },
 };
 

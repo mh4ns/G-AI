@@ -268,6 +268,36 @@ export interface WorkoutLogDTO {
   completed_at: string;
 }
 
+// --- Body Composition (UC-4.1 & UC-4.2) ---------------------------------------
+
+export type BodyFatCategory = 'essential' | 'athlete' | 'fitness' | 'average' | 'obese';
+export type ProgressPhotoAngle = 'front' | 'side' | 'back';
+
+export interface BodyMeasurementCreateRequest {
+  weight_kg: number;
+  neck_cm?: number | null;
+  waist_cm?: number | null;
+  hip_cm?: number | null;
+  height_cm?: number | null;
+  gender?: Gender | null;
+  local_date?: string | null;
+  notes?: string | null;
+}
+
+/** GET /body/measurements, POST /body/measurements (201) */
+export interface BodyMeasurementDTO {
+  id: number;
+  weight_kg: number;
+  neck_cm: number | null;
+  waist_cm: number | null;
+  hip_cm: number | null;
+  body_fat_pct: number | null;
+  body_fat_category: BodyFatCategory | null;
+  local_date: string;
+  measured_at: string;
+  notes: string | null;
+}
+
 // --- Validation Errors --------------------------------------------------------
 
 export interface ValidationErrorItem {
