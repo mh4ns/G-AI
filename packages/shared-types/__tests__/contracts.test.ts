@@ -101,7 +101,9 @@ describe("@g-ai/shared-types contracts", () => {
       items: [orderItem],
     };
     const paymentStatus: PaymentStatus = "pending";
+    const expiredPayment: PaymentStatus = "expired";
     const orderStatus: OrderStatus = "awaiting_payment";
+    const cancelledOrder: OrderStatus = "cancelled";
     const user: UserDTO = {
       id: 1,
       email: "ada@example.com",
@@ -213,9 +215,10 @@ describe("@g-ai/shared-types contracts", () => {
     };
 
     const productSample: Pick<ProductDTO, "id" | "category"> = { id: "p1", category: "apparel" };
-    const orderSample: Pick<OrderDTO, "payment_status" | "order_status"> = {
+    const orderSample: Pick<OrderDTO, "payment_status" | "order_status" | "expires_at"> = {
       payment_status: paymentStatus,
       order_status: orderStatus,
+      expires_at: null,
     };
 
     assert.equal(orderReq.items[0].product_id, "p1");
@@ -228,5 +231,8 @@ describe("@g-ai/shared-types contracts", () => {
     assert.equal(validationErr.detail.length, 1);
     assert.equal(productSample.category, "apparel");
     assert.equal(orderSample.order_status, "awaiting_payment");
+    assert.equal(expiredPayment, "expired");
+    assert.equal(cancelledOrder, "cancelled");
+    assert.equal(orderSample.expires_at, null);
   });
 });

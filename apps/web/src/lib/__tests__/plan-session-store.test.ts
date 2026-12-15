@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ApiError, getSessionUser, type ApiQuizSubmit, type ApiUser, type PersonalizedPlanDTO, type QuizAssessmentDTO } from "../api-client";
+import { ApiError, api, getSessionUser, type ApiQuizSubmit, type ApiUser, type PersonalizedPlanDTO, type QuizAssessmentDTO } from "../api-client";
 import {
   PLAN_STORAGE_KEYS,
   createPlanSessionStore,
@@ -269,4 +269,58 @@ test("PlanSessionStore.saveQuizAndPlan clears stale twinPhoto and photoConsent w
   assert.equal(store.loadTwinPhoto(), null);
   assert.equal(store.hasPhotoConsent(), false);
   assert.equal(store.loadQuiz()?.userPhotoBase64, undefined);
+});
+
+test("PlanSessionStore.clearLocalAuthSession and api.auth.logout wipe twinPhoto, twinMilestones, and predictionJob", async () => {
+  const storage = new MemoryStorage();
+  let deleteCalls = 0;
+  const store = createPlanSessionStore({
+    storage,
+    nowMs: () => 1_700_000_000_000,
+    api: {
+      deletePredictionOnServer: async () => {
+        deleteCalls++;
+        return true;
+      },
+    },
+  });
+
+  const plan = calculatePersonalizedPlan(SAMPLE_QUIZ, new Date(1_700_000_000_000));
+  plan.userPhotoBase64 = SAMPLE_QUIZ.userPhotoBase64;
+  store.saveQuizAndPlan(SAMPLE_QUIZ, plan);
+  store.saveMilestones(["data:image/jpeg;base64,AAA", "/api/v1/prediction/images/key/7"]);
+  store.saveJobRef({ jobId: "job-auth-1", jobToken: "tok-1" });
+  store.setPhotoConsent(true);
+
+  store.clearLocalAuthSession();
+
+  assert.equal(deleteCalls, 0);
+  assert.equal(store.loadTwinPhoto(), null);
+  assert.equal(store.loadMilestones().milestones, null);
+  assert.equal(store.loadJobRef(), null);
+  assert.equal(store.hasPhotoConsent(), false);
+  assert.equal(store.loadQuiz()?.userPhotoBase64, undefined);
+  assert.equal(store.loadPlan()?.userPhotoBase64, undefined);
+  assert.equal(store.loadPlan()?.dailyCalorieTarget, plan.dailyCalorieTarget);
+
+  // Also verify api.auth.logout clears default browser storage keys
+  const originalWindow = globalThis.window;
+  const originalFetch = globalThis.fetch;
+  const browserStorage = new MemoryStorage();
+  browserStorage.setItem(PLAN_STORAGE_KEYS.twinPhoto, "data:image/jpeg;base64,ABC");
+  browserStorage.setItem(PLAN_STORAGE_KEYS.twinMilestones, JSON.stringify(["x", "/api/v1/prediction/images/k/7"]));
+  browserStorage.setItem(PLAN_STORAGE_KEYS.predictionJob, JSON.stringify({ jobId: "j1", jobToken: "t1" }));
+  // @ts-expect-error test environment mock
+  globalThis.window = { localStorage: browserStorage };
+  globalThis.fetch = async () => new Response(null, { status: 204 });
+
+  try {
+    await api.auth.logout();
+    assert.equal(browserStorage.getItem(PLAN_STORAGE_KEYS.twinPhoto), null);
+    assert.equal(browserStorage.getItem(PLAN_STORAGE_KEYS.twinMilestones), null);
+    assert.equal(browserStorage.getItem(PLAN_STORAGE_KEYS.predictionJob), null);
+  } finally {
+    globalThis.window = originalWindow;
+    globalThis.fetch = originalFetch;
+  }
 });

@@ -65,6 +65,11 @@ To update the catalog later, run `python -m app.services.catalog --dry-run` (pre
    | `TRUSTED_PROXY_HOPS` | `2` (Vercel rewrite + Render proxy), so login rate limiting sees the real client IP |
    | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` / `DB_POOL_RECYCLE_SECONDS` | `3` / `2` / `300`, sized for the free plans |
    | `DATABASE_URL` | the value you pasted |
+   | `CBT_ENCRYPTION_KEY` | **Required in production**: urlsafe base64 32-byte AES-256-GCM key (`python -c "from app.services.cbt_crypto import generate_cbt_key; print(generate_cbt_key())"`) |
+   | `CBT_ENCRYPTION_KEY_VERSION` / `CBT_ENCRYPTION_KEYS_JSON` | Optional key rotation version (`1`) and JSON map of prior keys (`{"1":"<old-b64>"}`) |
+   | `SUPABASE_URL` / `SUPABASE_SECRET_KEY` | Optional Supabase Private Storage credentials for `predictions` and `progress-photos` buckets |
+   | `PROGRESS_PHOTO_STORAGE_BUCKET` | Private bucket name (default `progress-photos`) |
+   | `GEMINI_API_KEY` | Optional Google Gemini key for opted-in CBT AI Companion responses |
 
    If your Vercel domains are different, change `BACKEND_CORS_ORIGINS` (comma-separated, no trailing
    slash) in the service's **Environment** tab.

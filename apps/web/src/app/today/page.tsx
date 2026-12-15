@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Lightbulb, Play, Plus, RotateCcw, ShoppingBag } from "lucide-react";
+import { ArrowRight, Brain, Check, Lightbulb, Play, Plus, RotateCcw, Ruler, ShoppingBag, User } from "lucide-react";
 import { BrandLogo, homeUrl, siteUrl } from "@g-ai/ui";
 import { LiveWorkoutStudio } from "@/components/workout/LiveWorkoutStudio";
 import { FastingTimerCard } from "@/components/today/FastingTimerCard";
@@ -95,6 +95,34 @@ export default function TodayDashboardPage() {
             </button>
             <Link href="/quiz" title="Làm lại khảo sát" aria-label="Làm lại khảo sát" className={ICON_BUTTON}>
               <RotateCcw className="h-[18px] w-[18px]" aria-hidden />
+            </Link>
+          </nav>
+        </div>
+        <div className="border-t border-line/70 bg-page/70">
+          <nav
+            aria-label="Phân hệ sức khỏe"
+            className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-1.5 px-4 py-1.5 text-xs"
+          >
+            <Link
+              href="/body"
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 font-medium text-ink-muted transition-colors hover:text-ink ${FOCUS_RING}`}
+            >
+              <Ruler className="h-3.5 w-3.5 text-brand-text" aria-hidden />
+              Cơ thể
+            </Link>
+            <Link
+              href="/mind"
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 font-medium text-ink-muted transition-colors hover:text-ink ${FOCUS_RING}`}
+            >
+              <Brain className="h-3.5 w-3.5 text-brand-text" aria-hidden />
+              Tâm trí & CBT
+            </Link>
+            <Link
+              href="/profile"
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 font-medium text-ink-muted transition-colors hover:text-ink ${FOCUS_RING}`}
+            >
+              <User className="h-3.5 w-3.5 text-brand-text" aria-hidden />
+              Hồ sơ & TDEE
             </Link>
           </nav>
         </div>

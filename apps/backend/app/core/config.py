@@ -43,10 +43,19 @@ class Settings(BaseSettings):
     # Supabase Private Storage (server-side only; never exposed to browser clients)
     SUPABASE_URL: Optional[str] = None
     SUPABASE_SECRET_KEY: Optional[str] = None
+    PREDICTION_STORAGE_BUCKET: str = "predictions"
+    PREDICTION_STORAGE_DIR: Optional[str] = None
+    PROGRESS_PHOTO_STORAGE_BUCKET: str = "progress-photos"
+    PROGRESS_PHOTO_STORAGE_DIR: Optional[str] = None
 
     # Application-layer encryption for CBT messages (AES-256-GCM, base64-encoded 32-byte key)
     CBT_ENCRYPTION_KEY: Optional[str] = None
     CBT_ENCRYPTION_KEY_VERSION: int = 1
+    # Optional JSON map of historical keys for zero-downtime key rotation, e.g. '{"1":"<b64>"}'
+    CBT_ENCRYPTION_KEYS_JSON: Optional[str] = None
+    GEMINI_API_KEY: Optional[str] = None
+    MIND_CHAT_WINDOW_SECONDS: int = 10 * 60
+    MIND_CHAT_MAX_REQUESTS_PER_USER: int = 20
 
     # Security
     SECRET_KEY: str = INSECURE_DEV_SECRET
@@ -65,6 +74,17 @@ class Settings(BaseSettings):
     ORDER_WINDOW_SECONDS: int = 15 * 60
     ORDER_MAX_ATTEMPTS_PER_IP: int = 10
     ORDER_MAX_ATTEMPTS_PER_EMAIL: int = 10
+    ORDER_PAYMENT_EXPIRE_MINUTES: int = 30
+
+    # Password reset token TTL & throttling.
+    PASSWORD_RESET_EXPIRE_MINUTES: int = 30
+    PASSWORD_RESET_MAX_ATTEMPTS_PER_EMAIL: int = 3
+    PASSWORD_RESET_MAX_ATTEMPTS_PER_IP: int = 10
+
+    # Digital Twin prediction throttling & job TTL (ADR-0002, ADR-0004).
+    PREDICTION_WINDOW_SECONDS: int = 10 * 60
+    PREDICTION_MAX_REQUESTS_PER_USER: int = 5
+    PREDICTION_JOB_TTL_SECONDS: int = 60 * 60
 
     # How many reverse proxies in front of the app append to X-Forwarded-For
     # (e.g. Vercel rewrite + Render = 2). 0 trusts no header and uses the socket peer address.
@@ -105,6 +125,10 @@ class Settings(BaseSettings):
                 raise ValueError("AUTO_CREATE_SCHEMA must be false in production; run `alembic upgrade head`.")
             if not self.AUTH_COOKIE_SECURE:
                 raise ValueError("AUTH_COOKIE_SECURE must be true in production.")
+            if not self.CBT_ENCRYPTION_KEY or not self.CBT_ENCRYPTION_KEY.strip():
+                raise ValueError(
+                    "CBT_ENCRYPTION_KEY must be set to a base64-encoded 32-byte key in production."
+                )
         return self
 
 

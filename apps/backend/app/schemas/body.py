@@ -17,6 +17,9 @@ class BodyMeasurementCreateRequest(BaseModel):
     neck_cm: Optional[float] = Field(None, gt=0.0, le=100.0)
     waist_cm: Optional[float] = Field(None, gt=0.0, le=300.0)
     hip_cm: Optional[float] = Field(None, gt=0.0, le=300.0)
+    height_cm: Optional[float] = Field(None, ge=100.0, le=250.0)
+    gender: Optional[Literal["female", "male"]] = None
+    local_date: Optional[date] = None
     measured_at: Optional[datetime] = None
     notes: Optional[str] = Field(None, max_length=1000)
 
@@ -69,3 +72,15 @@ class ProgressPhotoResponse(BaseModel):
     local_date: date
     taken_at: datetime
     created_at: datetime
+
+
+class ProgressPhotoPublicResponse(BaseModel):
+    """Public wire response for progress photos (omits internal storage paths)."""
+
+    id: int
+    angle: ProgressPhotoAngle
+    mime_type: ProgressPhotoMimeType
+    byte_size: int
+    local_date: date
+    taken_at: datetime
+    image_url: str

@@ -1,13 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPredictionJob, serializeJob } from "@/lib/prediction-jobs";
-import { tokensMatch } from "@/lib/prediction-storage";
+import { extractAuthHeaders, getBackendJob, publicJobPayload } from "@/lib/prediction-backend";
 
 export async function GET(request: NextRequest, context: { params: Promise<{ jobId: string }> }) {
   const { jobId } = await context.params;
-  const job = jobId ? getPredictionJob(jobId) : null;
+  if (!jobId) {
+    return NextResponse.json(
+      {
+        success: false,
+        code: "JOB_NOT_FOUND",
+        error: "Không tìm thấy tác vụ tạo sinh này hoặc tác vụ đã hết hạn.",
+      },
+      { status: 404 }
+    );
+  }
 
-  // Unknown job and wrong token look the same, so job ids cannot be probed.
-  if (!job || !tokensMatch(job.accessToken, request.headers.get("x-job-token"))) {
+  const result = await getBackendJob(extractAuthHeaders(request.headers), jobId);
+  if (!result.ok) {
+    if (result.status === 401) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "AUTH_REQUIRED",
+          error: "Vui lòng đăng nhập để xem tiến độ dự đoán ảnh.",
+        },
+        { status: 401 }
+      );
+    }
+    if (result.status >= 500) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "BACKEND_UNAVAILABLE",
+          error: "Không thể kết nối máy chủ lưu trữ dự đoán. Vui lòng thử lại sau.",
+        },
+        { status: 502 }
+      );
+    }
     return NextResponse.json(
       {
         success: false,
@@ -19,7 +47,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ job
   }
 
   return NextResponse.json(
-    { success: true, ...serializeJob(job) },
+    { success: true, ...publicJobPayload(result.data) },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

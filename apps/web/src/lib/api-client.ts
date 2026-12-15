@@ -8,6 +8,13 @@
 
 import { API_BASE, ApiError, createApiRequest } from "@g-ai/ui/api";
 import type {
+  BodyMeasurementCreateRequest,
+  BodyMeasurementDTO,
+  CbtChatRequest,
+  CbtChatResponseDTO,
+  CbtMessageDTO,
+  CbtSessionDTO,
+  CbtSessionDetailDTO,
   DailyMetricDTO,
   ExerciseDTO,
   FastingProtocol,
@@ -16,13 +23,19 @@ import type {
   MealLogDTO,
   MealLogDayDTO,
   MealType,
+  PasswordChangeRequest,
   PersonalizedPlanDTO,
+  ProgressPhotoAngle,
+  ProgressPhotoDTO,
   QuizAssessmentDTO,
+  QuizRecalibrateRequest,
   QuizSubmitRequest,
   SessionDTO,
   TodaySummaryDTO,
   TodaySummaryDayDTO,
+  TriggerMood,
   UserDTO,
+  UserProfileUpdateRequest,
   WorkoutLogCreateRequest,
   WorkoutRoutineDTO,
 } from "@g-ai/shared-types";
@@ -34,6 +47,9 @@ const request = createApiRequest();
 const post = <T>(path: string, data?: unknown) =>
   request<T>(path, { method: "POST", body: data === undefined ? undefined : JSON.stringify(data) });
 
+const patch = <T>(path: string, data?: unknown) =>
+  request<T>(path, { method: "PATCH", body: data === undefined ? undefined : JSON.stringify(data) });
+
 const del = <T = void>(path: string) => request<T>(path, { method: "DELETE" });
 
 // --- Types mirrored from @g-ai/shared-types -----------------------------------
@@ -42,8 +58,11 @@ export type {
   FastingProtocol,
   MealType,
   PersonalizedPlanDTO,
+  ProgressPhotoAngle,
+  ProgressPhotoDTO,
   QuizAssessmentDTO,
   SessionDTO,
+  TriggerMood,
 };
 
 export type ApiUser = UserDTO;
@@ -58,20 +77,38 @@ export type ApiQuizSubmit = QuizSubmitRequest;
 export type ApiWorkoutLogCreate = WorkoutLogCreateRequest;
 export type ApiExercise = ExerciseDTO;
 export type ApiWorkoutRoutine = WorkoutRoutineDTO;
+export type ApiBodyMeasurement = BodyMeasurementDTO;
+export type ApiBodyMeasurementCreate = BodyMeasurementCreateRequest;
+export type ApiProgressPhoto = ProgressPhotoDTO;
+export type ApiCbtSession = CbtSessionDTO;
+export type ApiCbtMessage = CbtMessageDTO;
+export type ApiCbtSessionDetail = CbtSessionDetailDTO;
+export type ApiCbtChatResponse = CbtChatResponseDTO;
 
 // --- Endpoints ----------------------------------------------------------------
 
 export const api = {
   auth: {
     me: () => request<ApiUser>("/auth/me"),
+    updateProfile: (payload: UserProfileUpdateRequest) => patch<ApiUser>("/auth/me", payload),
+    changePassword: (payload: PasswordChangeRequest) => post<SessionDTO>("/auth/password", payload),
     login: (email: string, password: string) => post<SessionDTO>("/auth/login", { email, password }),
     register: (email: string, password: string, full_name: string) =>
       post<SessionDTO>("/auth/register", { email, password, full_name }),
-    logout: () => post<void>("/auth/logout"),
+    logout: async () => {
+      try {
+        await post<void>("/auth/logout");
+      } finally {
+        const { planSessionStore } = await import("./plan-session-store");
+        planSessionStore.clearLocalAuthSession();
+      }
+    },
   },
   quiz: {
     submit: (payload: ApiQuizSubmit) => post<QuizAssessmentDTO>("/quiz/submit", payload),
     myPlan: () => request<PersonalizedPlanDTO>("/quiz/plans/me"),
+    latestAssessment: () => request<QuizAssessmentDTO>("/quiz/assessments/latest"),
+    recalibrate: (payload: QuizRecalibrateRequest) => post<QuizAssessmentDTO>("/quiz/recalibrate", payload),
   },
   today: {
     get: () => request<ApiDailyMetric>("/today"),
@@ -104,6 +141,35 @@ export const api = {
     log: (payload: ApiWorkoutLogCreate) => post<{ id: number }>("/workouts/logs", payload),
     exercises: (init?: RequestInit) => request<ApiExercise[]>("/workouts/exercises", init),
     routines: (init?: RequestInit) => request<ApiWorkoutRoutine[]>("/workouts/routines", init),
+  },
+  body: {
+    listMeasurements: (limit = 30) => request<ApiBodyMeasurement[]>(`/body/measurements?limit=${limit}`),
+    createMeasurement: (payload: ApiBodyMeasurementCreate) =>
+      post<ApiBodyMeasurement>("/body/measurements", payload),
+    deleteMeasurement: (id: number) => del<void>(`/body/measurements/${id}`),
+    listProgressPhotos: (angle?: ProgressPhotoAngle, limit = 60) =>
+      request<ApiProgressPhoto[]>(
+        angle
+          ? `/body/progress-photos?angle=${encodeURIComponent(angle)}&limit=${limit}`
+          : `/body/progress-photos?limit=${limit}`
+      ),
+    uploadProgressPhoto: (file: File, angle: ProgressPhotoAngle, localDate?: string) => {
+      const form = new FormData();
+      form.append("angle", angle);
+      if (localDate) form.append("local_date", localDate);
+      form.append("file", file);
+      return request<ApiProgressPhoto>("/body/progress-photos", {
+        method: "POST",
+        body: form,
+      });
+    },
+    deleteProgressPhoto: (id: number) => del<void>(`/body/progress-photos/${id}`),
+  },
+  mind: {
+    listSessions: (limit = 30) => request<ApiCbtSession[]>(`/mind/sessions?limit=${limit}`),
+    getSession: (id: number) => request<ApiCbtSessionDetail>(`/mind/sessions/${id}`),
+    sendChat: (payload: CbtChatRequest) => post<ApiCbtChatResponse>("/mind/chat", payload),
+    deleteSession: (id: number) => del<void>(`/mind/sessions/${id}`),
   },
 };
 

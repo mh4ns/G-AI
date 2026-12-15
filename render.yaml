@@ -42,3 +42,6 @@ services:
       # the backend turns prepared statements off for it automatically.
       - key: DATABASE_URL
         sync: false
+      # Base64-encoded 32-byte AES-256-GCM key for CBT journal encryption (required in production).
+      - key: CBT_ENCRYPTION_KEY
+        sync: false

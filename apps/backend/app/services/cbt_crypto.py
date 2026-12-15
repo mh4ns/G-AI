@@ -1,5 +1,8 @@
 import base64
 import binascii
+import hashlib
+import json
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -7,9 +10,14 @@ from typing import Optional
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from app.core.config import settings
+
+logger = logging.getLogger(__name__)
+
 _KEY_BYTES = 32
 _NONCE_BYTES = 12
 _TAG_BYTES = 16
+_DEV_KEY_WARNED = False
 
 
 def _decode_aes256_key(key_b64: str) -> bytes:
@@ -28,6 +36,47 @@ def _decode_aes256_key(key_b64: str) -> bytes:
 def generate_cbt_key() -> str:
     """Return a newly generated 256-bit key encoded as urlsafe base64."""
     return base64.urlsafe_b64encode(os.urandom(_KEY_BYTES)).decode("ascii")
+
+
+def resolve_cbt_key_b64() -> str:
+    """Resolve the active CBT AES-256 key (fail-closed in production, dev fallback otherwise)."""
+    global _DEV_KEY_WARNED
+    if settings.CBT_ENCRYPTION_KEY:
+        _decode_aes256_key(settings.CBT_ENCRYPTION_KEY)
+        return settings.CBT_ENCRYPTION_KEY.strip()
+    if settings.ENVIRONMENT == "production":
+        raise RuntimeError(
+            "CBT_ENCRYPTION_KEY must be configured in production to encrypt CBT messages at rest."
+        )
+    if not _DEV_KEY_WARNED:
+        logger.warning("CBT_ENCRYPTION_KEY is unset; deriving a dev-only key from SECRET_KEY.")
+        _DEV_KEY_WARNED = True
+    derived = hashlib.sha256(f"g-ai-cbt-dev:{settings.SECRET_KEY}".encode("utf-8")).digest()
+    return base64.urlsafe_b64encode(derived).decode("ascii")
+
+
+def resolve_cbt_keyring() -> dict[int, str]:
+    """Return all configured CBT encryption keys keyed by version (supports key rotation)."""
+    keyring: dict[int, str] = {}
+    if settings.CBT_ENCRYPTION_KEYS_JSON:
+        try:
+            raw_map = json.loads(settings.CBT_ENCRYPTION_KEYS_JSON)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError("CBT_ENCRYPTION_KEYS_JSON must be a valid JSON object.") from exc
+        if not isinstance(raw_map, dict):
+            raise RuntimeError("CBT_ENCRYPTION_KEYS_JSON must map version integers to base64 keys.")
+        for ver_str, key_val in raw_map.items():
+            ver = int(ver_str)
+            _decode_aes256_key(str(key_val))
+            keyring[ver] = str(key_val).strip()
+
+    active_key = resolve_cbt_key_b64()
+    keyring[settings.CBT_ENCRYPTION_KEY_VERSION] = active_key
+    return keyring
+
+
+def cbt_message_aad(*, user_id: int, session_id: int, role: str, key_version: int) -> bytes:
+    return f"cbt:u{user_id}:s{session_id}:r{role}:v{key_version}".encode("utf-8")
 
 
 def encrypt_cbt_content(

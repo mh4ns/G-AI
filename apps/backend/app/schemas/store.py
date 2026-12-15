@@ -75,5 +75,6 @@ class OrderResponse(BaseModel):
     shipping_address: str
     payment_status: str
     order_status: str
+    expires_at: Optional[datetime] = None
     items: List[OrderLineItem]
     created_at: datetime

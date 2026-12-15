@@ -1,6 +1,264 @@
 {
   "components": {
     "schemas": {
+      "BodyMeasurementCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "gender": {
+            "anyOf": [
+              {
+                "enum": [
+                  "female",
+                  "male"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          },
+          "height_cm": {
+            "anyOf": [
+              {
+                "maximum": 250.0,
+                "minimum": 100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Cm"
+          },
+          "hip_cm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 300.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hip Cm"
+          },
+          "local_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Date"
+          },
+          "measured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured At"
+          },
+          "neck_cm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neck Cm"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "waist_cm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 300.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waist Cm"
+          },
+          "weight_kg": {
+            "exclusiveMaximum": 400.0,
+            "exclusiveMinimum": 20.0,
+            "title": "Weight Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "weight_kg"
+        ],
+        "title": "BodyMeasurementCreateRequest",
+        "type": "object"
+      },
+      "BodyMeasurementResponse": {
+        "properties": {
+          "body_fat_category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "essential",
+                  "athlete",
+                  "fitness",
+                  "average",
+                  "obese"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Fat Category"
+          },
+          "body_fat_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Fat Pct"
+          },
+          "hip_cm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hip Cm"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "local_date": {
+            "format": "date",
+            "title": "Local Date",
+            "type": "string"
+          },
+          "measured_at": {
+            "format": "date-time",
+            "title": "Measured At",
+            "type": "string"
+          },
+          "neck_cm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neck Cm"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "waist_cm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waist Cm"
+          },
+          "weight_kg": {
+            "title": "Weight Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "weight_kg",
+          "local_date",
+          "measured_at"
+        ],
+        "title": "BodyMeasurementResponse",
+        "type": "object"
+      },
+      "Body_upload_progress_photo_api_v1_body_progress_photos_post": {
+        "properties": {
+          "angle": {
+            "enum": [
+              "front",
+              "side",
+              "back"
+            ],
+            "title": "Angle",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "local_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Date"
+          }
+        },
+        "required": [
+          "angle",
+          "file"
+        ],
+        "title": "Body_upload_progress_photo_api_v1_body_progress_photos_post",
+        "type": "object"
+      },
       "CaloriesUpdateRequest": {
         "properties": {
           "amount_kcal": {
@@ -15,6 +273,180 @@
           "amount_kcal"
         ],
         "title": "CaloriesUpdateRequest",
+        "type": "object"
+      },
+      "CbtChatRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "allow_cloud_ai": {
+            "default": false,
+            "title": "Allow Cloud Ai",
+            "type": "boolean"
+          },
+          "message": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "trigger_mood": {
+            "anyOf": [
+              {
+                "enum": [
+                  "stress",
+                  "craving",
+                  "fatigue",
+                  "anxiety",
+                  "neutral"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Mood"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "CbtChatRequest",
+        "type": "object"
+      },
+      "CbtChatResponse": {
+        "properties": {
+          "assistant_message": {
+            "$ref": "#/components/schemas/CbtMessageResponse"
+          },
+          "session": {
+            "$ref": "#/components/schemas/CbtSessionResponse"
+          },
+          "user_message": {
+            "$ref": "#/components/schemas/CbtMessageResponse"
+          }
+        },
+        "required": [
+          "session",
+          "user_message",
+          "assistant_message"
+        ],
+        "title": "CbtChatResponse",
+        "type": "object"
+      },
+      "CbtMessageResponse": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          },
+          "suggested_actions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Suggested Actions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "role",
+          "content",
+          "created_at"
+        ],
+        "title": "CbtMessageResponse",
+        "type": "object"
+      },
+      "CbtSessionDetailResponse": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/CbtMessageResponse"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "session": {
+            "$ref": "#/components/schemas/CbtSessionResponse"
+          }
+        },
+        "required": [
+          "session",
+          "messages"
+        ],
+        "title": "CbtSessionDetailResponse",
+        "type": "object"
+      },
+      "CbtSessionResponse": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_message_at": {
+            "format": "date-time",
+            "title": "Last Message At",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trigger_mood": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Mood"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "started_at",
+          "last_message_at"
+        ],
+        "title": "CbtSessionResponse",
         "type": "object"
       },
       "DailyMetricResponse": {
@@ -615,6 +1047,19 @@
         "title": "MealLogResponse",
         "type": "object"
       },
+      "MessageResponse": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "MessageResponse",
+        "type": "object"
+      },
       "OrderCreateRequest": {
         "properties": {
           "customer_email": {
@@ -748,6 +1193,18 @@
             "title": "Customer Name",
             "type": "string"
           },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -810,6 +1267,42 @@
           "new_password"
         ],
         "title": "PasswordChange",
+        "type": "object"
+      },
+      "PasswordResetConfirm": {
+        "properties": {
+          "new_password": {
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "New Password",
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 256,
+            "minLength": 16,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "new_password"
+        ],
+        "title": "PasswordResetConfirm",
+        "type": "object"
+      },
+      "PasswordResetRequest": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "PasswordResetRequest",
         "type": "object"
       },
       "PersonalizedPlanResponse": {
@@ -888,6 +1381,283 @@
           "created_at"
         ],
         "title": "PersonalizedPlanResponse",
+        "type": "object"
+      },
+      "PredictionErrorSchema": {
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "title": "Code",
+            "type": "string"
+          },
+          "isSafetyFilter": {
+            "default": false,
+            "title": "Issafetyfilter",
+            "type": "boolean"
+          },
+          "message": {
+            "maxLength": 500,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "PredictionErrorSchema",
+        "type": "object"
+      },
+      "PredictionJobCreateRequest": {
+        "properties": {
+          "cacheKey": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Cachekey",
+            "type": "string"
+          },
+          "detectedGender": {
+            "default": "uncertain",
+            "enum": [
+              "male",
+              "female",
+              "uncertain"
+            ],
+            "title": "Detectedgender",
+            "type": "string"
+          },
+          "genderMismatchWarning": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gendermismatchwarning"
+          }
+        },
+        "required": [
+          "cacheKey"
+        ],
+        "title": "PredictionJobCreateRequest",
+        "type": "object"
+      },
+      "PredictionJobResponse": {
+        "properties": {
+          "cacheKey": {
+            "title": "Cachekey",
+            "type": "string"
+          },
+          "cached": {
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "completedDays": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Completeddays",
+            "type": "array"
+          },
+          "completedMilestones": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Completedmilestones",
+            "type": "object"
+          },
+          "detectedGender": {
+            "enum": [
+              "male",
+              "female",
+              "uncertain"
+            ],
+            "title": "Detectedgender",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PredictionErrorSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genderMismatchWarning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gendermismatchwarning"
+          },
+          "jobId": {
+            "title": "Jobid",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/PredictionProgressSchema"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updatedAt": {
+            "title": "Updatedat",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "jobId",
+          "cacheKey",
+          "status",
+          "progress",
+          "detectedGender",
+          "completedDays",
+          "completedMilestones",
+          "cached",
+          "updatedAt"
+        ],
+        "title": "PredictionJobResponse",
+        "type": "object"
+      },
+      "PredictionJobUpdateRequest": {
+        "properties": {
+          "completedDays": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    7,
+                    14,
+                    28
+                  ],
+                  "type": "integer"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completeddays"
+          },
+          "detectedGender": {
+            "anyOf": [
+              {
+                "enum": [
+                  "male",
+                  "female",
+                  "uncertain"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detectedgender"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PredictionErrorSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genderMismatchWarning": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gendermismatchwarning"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PredictionProgressSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "queued",
+                  "running",
+                  "done",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "PredictionJobUpdateRequest",
+        "type": "object"
+      },
+      "PredictionProgressSchema": {
+        "properties": {
+          "current": {
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Current",
+            "type": "integer"
+          },
+          "percent": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Percent",
+            "type": "integer"
+          },
+          "stageMessage": {
+            "maxLength": 200,
+            "title": "Stagemessage",
+            "type": "string"
+          },
+          "total": {
+            "default": 3,
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "percent",
+          "stageMessage"
+        ],
+        "title": "PredictionProgressSchema",
         "type": "object"
       },
       "ProductResponse": {
@@ -1055,6 +1825,62 @@
         "title": "ProductResponse",
         "type": "object"
       },
+      "ProgressPhotoPublicResponse": {
+        "description": "Public wire response for progress photos (omits internal storage paths).",
+        "properties": {
+          "angle": {
+            "enum": [
+              "front",
+              "side",
+              "back"
+            ],
+            "title": "Angle",
+            "type": "string"
+          },
+          "byte_size": {
+            "title": "Byte Size",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "local_date": {
+            "format": "date",
+            "title": "Local Date",
+            "type": "string"
+          },
+          "mime_type": {
+            "enum": [
+              "image/webp",
+              "image/jpeg",
+              "image/png"
+            ],
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "taken_at": {
+            "format": "date-time",
+            "title": "Taken At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "angle",
+          "mime_type",
+          "byte_size",
+          "local_date",
+          "taken_at",
+          "image_url"
+        ],
+        "title": "ProgressPhotoPublicResponse",
+        "type": "object"
+      },
       "QuizAssessmentResponse": {
         "properties": {
           "activity_level": {
@@ -1162,6 +1988,96 @@
           "created_at"
         ],
         "title": "QuizAssessmentResponse",
+        "type": "object"
+      },
+      "QuizRecalibrateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "activity_level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sedentary",
+                  "lightly_active",
+                  "moderately_active",
+                  "very_active"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Level"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 13.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "current_weight_kg": {
+            "anyOf": [
+              {
+                "maximum": 250.0,
+                "minimum": 30.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Weight Kg"
+          },
+          "height_cm": {
+            "anyOf": [
+              {
+                "maximum": 250.0,
+                "minimum": 100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Cm"
+          },
+          "primary_goal": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "minLength": 1,
+                "pattern": "^[a-z_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Goal"
+          },
+          "target_weight_kg": {
+            "anyOf": [
+              {
+                "maximum": 250.0,
+                "minimum": 30.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Weight Kg"
+          }
+        },
+        "title": "QuizRecalibrateRequest",
         "type": "object"
       },
       "QuizSubmitRequest": {
@@ -1456,6 +2372,38 @@
           "password"
         ],
         "title": "UserLogin",
+        "type": "object"
+      },
+      "UserProfileUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "full_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "title": "UserProfileUpdate",
         "type": "object"
       },
       "UserResponse": {
@@ -1833,6 +2781,51 @@
         "tags": [
           "Authentication"
         ]
+      },
+      "patch": {
+        "description": "Updates the signed-in user's display name and/or IANA timezone.",
+        "operationId": "update_me_api_v1_auth_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Me",
+        "tags": [
+          "Authentication"
+        ]
       }
     },
     "/api/v1/auth/password": {
@@ -1888,6 +2881,99 @@
         ]
       }
     },
+    "/api/v1/auth/password-reset/confirm": {
+      "post": {
+        "description": "Consumes a valid reset token atomically, updates the password, and revokes all active sessions.",
+        "operationId": "confirm_password_reset_api_v1_auth_password_reset_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Invalid or expired reset token"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Throttled; see Retry-After"
+          }
+        },
+        "summary": "Confirm Password Reset",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/password-reset/request": {
+      "post": {
+        "description": "Issues a single-use password reset token if the email belongs to an active account.",
+        "operationId": "request_password_reset_api_v1_auth_password_reset_request_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Throttled; see Retry-After"
+          }
+        },
+        "summary": "Request Password Reset",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "operationId": "register_api_v1_auth_register_post",
@@ -1926,6 +3012,547 @@
         "summary": "Register",
         "tags": [
           "Authentication"
+        ]
+      }
+    },
+    "/api/v1/body/measurements": {
+      "get": {
+        "description": "Returns the signed-in user's body measurements, newest first.",
+        "operationId": "list_measurements_api_v1_body_measurements_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BodyMeasurementResponse"
+                  },
+                  "title": "Response List Measurements Api V1 Body Measurements Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Measurements",
+        "tags": [
+          "Body Composition"
+        ]
+      },
+      "post": {
+        "description": "Logs a body measurement and computes US Navy body-fat % when tape inputs are provided.",
+        "operationId": "create_measurement_api_v1_body_measurements_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BodyMeasurementCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyMeasurementResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Measurement",
+        "tags": [
+          "Body Composition"
+        ]
+      }
+    },
+    "/api/v1/body/measurements/{measurement_id}": {
+      "delete": {
+        "description": "Deletes a body measurement owned by the current user (404 otherwise).",
+        "operationId": "delete_measurement_api_v1_body_measurements__measurement_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "measurement_id",
+            "required": true,
+            "schema": {
+              "title": "Measurement Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Measurement",
+        "tags": [
+          "Body Composition"
+        ]
+      }
+    },
+    "/api/v1/body/progress-photos": {
+      "get": {
+        "description": "Lists the signed-in user's progress photos, optionally filtered by angle.",
+        "operationId": "list_progress_photos_api_v1_body_progress_photos_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "angle",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "front",
+                    "side",
+                    "back"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Angle"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 60,
+              "maximum": 120,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProgressPhotoPublicResponse"
+                  },
+                  "title": "Response List Progress Photos Api V1 Body Progress Photos Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Progress Photos",
+        "tags": [
+          "Body Composition"
+        ]
+      },
+      "post": {
+        "description": "Uploads a private progress photo (PNG/JPEG/WebP, <= 10MB, EXIF-stripped) for one of 3 angles.",
+        "operationId": "upload_progress_photo_api_v1_body_progress_photos_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_progress_photo_api_v1_body_progress_photos_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressPhotoPublicResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload Progress Photo",
+        "tags": [
+          "Body Composition"
+        ]
+      }
+    },
+    "/api/v1/body/progress-photos/{photo_id}": {
+      "delete": {
+        "description": "Deletes a progress photo and its private storage object (404 if not owned).",
+        "operationId": "delete_progress_photo_api_v1_body_progress_photos__photo_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "title": "Photo Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Progress Photo",
+        "tags": [
+          "Body Composition"
+        ]
+      }
+    },
+    "/api/v1/body/progress-photos/{photo_id}/image": {
+      "get": {
+        "description": "Streams a private progress photo owned by the current user (404 otherwise).",
+        "operationId": "get_progress_photo_image_api_v1_body_progress_photos__photo_id__image_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "title": "Photo Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Progress Photo Image",
+        "tags": [
+          "Body Composition"
+        ]
+      }
+    },
+    "/api/v1/mind/chat": {
+      "post": {
+        "description": "Stores an encrypted CBT message and returns an empathetic AI/fallback response.",
+        "operationId": "send_cbt_message_api_v1_mind_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CbtChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CbtChatResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Rate limited; see Retry-After"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Cbt Message",
+        "tags": [
+          "Mind & CBT"
+        ]
+      }
+    },
+    "/api/v1/mind/sessions": {
+      "get": {
+        "description": "Lists the signed-in user's CBT chat sessions, most recently active first.",
+        "operationId": "list_cbt_sessions_api_v1_mind_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CbtSessionResponse"
+                  },
+                  "title": "Response List Cbt Sessions Api V1 Mind Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Cbt Sessions",
+        "tags": [
+          "Mind & CBT"
+        ]
+      }
+    },
+    "/api/v1/mind/sessions/{session_id}": {
+      "delete": {
+        "description": "Deletes a CBT session and its encrypted messages (404 if not owned).",
+        "operationId": "delete_cbt_session_api_v1_mind_sessions__session_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Cbt Session",
+        "tags": [
+          "Mind & CBT"
+        ]
+      },
+      "get": {
+        "description": "Returns one CBT session and its decrypted messages (404 if not owned).",
+        "operationId": "get_cbt_session_api_v1_mind_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CbtSessionDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Cbt Session",
+        "tags": [
+          "Mind & CBT"
         ]
       }
     },
@@ -2180,6 +3807,319 @@
         ]
       }
     },
+    "/api/v1/prediction/images/{cache_key}/{day}": {
+      "get": {
+        "operationId": "get_prediction_image_api_v1_prediction_images__cache_key___day__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cache_key",
+            "required": true,
+            "schema": {
+              "title": "Cache Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "title": "Day",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Prediction Image",
+        "tags": [
+          "Digital Twin Prediction"
+        ]
+      },
+      "put": {
+        "operationId": "upload_prediction_image_api_v1_prediction_images__cache_key___day__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cache_key",
+            "required": true,
+            "schema": {
+              "title": "Cache Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "title": "Day",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload Prediction Image",
+        "tags": [
+          "Digital Twin Prediction"
+        ]
+      }
+    },
+    "/api/v1/prediction/jobs": {
+      "post": {
+        "operationId": "create_prediction_job_api_v1_prediction_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PredictionJobCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Prediction Job",
+        "tags": [
+          "Digital Twin Prediction"
+        ]
+      }
+    },
+    "/api/v1/prediction/jobs/{job_id}": {
+      "delete": {
+        "operationId": "delete_prediction_job_api_v1_prediction_jobs__job_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Prediction Job",
+        "tags": [
+          "Digital Twin Prediction"
+        ]
+      },
+      "get": {
+        "operationId": "get_prediction_job_api_v1_prediction_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Prediction Job",
+        "tags": [
+          "Digital Twin Prediction"
+        ]
+      },
+      "patch": {
+        "operationId": "update_prediction_job_api_v1_prediction_jobs__job_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PredictionJobUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Prediction Job",
+        "tags": [
+          "Digital Twin Prediction"
+        ]
+      }
+    },
+    "/api/v1/quiz/assessments/latest": {
+      "get": {
+        "operationId": "my_latest_assessment_api_v1_quiz_assessments_latest_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizAssessmentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My Latest Assessment",
+        "tags": [
+          "Quiz & Assessment"
+        ]
+      }
+    },
     "/api/v1/quiz/plans/me": {
       "get": {
         "operationId": "my_active_plan_api_v1_quiz_plans_me_get",
@@ -2201,6 +4141,53 @@
           }
         ],
         "summary": "My Active Plan",
+        "tags": [
+          "Quiz & Assessment"
+        ]
+      }
+    },
+    "/api/v1/quiz/recalibrate": {
+      "post": {
+        "description": "Recalculates the signed-in user's TDEE and plan targets from updated biometrics/goals.",
+        "operationId": "recalibrate_my_plan_api_v1_quiz_recalibrate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuizRecalibrateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizAssessmentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Recalibrate My Plan",
         "tags": [
           "Quiz & Assessment"
         ]

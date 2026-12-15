@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
-from sqlalchemy import delete
+from sqlalchemy import delete, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -50,6 +50,18 @@ def password_change_keys(user_id: int) -> List[ThrottleKey]:
     return [ThrottleKey(f"pwchange:{user_id}", settings.LOGIN_MAX_FAILURES_PER_EMAIL_IP)]
 
 
+def password_reset_keys(email: str, ip: str) -> List[ThrottleKey]:
+    email = email.strip().lower()
+    return [
+        ThrottleKey(f"pwreset_email:{_digest(email)}", settings.PASSWORD_RESET_MAX_ATTEMPTS_PER_EMAIL),
+        ThrottleKey(f"pwreset_ip:{_digest(ip)}", settings.PASSWORD_RESET_MAX_ATTEMPTS_PER_IP),
+    ]
+
+
+def password_reset_confirm_keys(ip: str) -> List[ThrottleKey]:
+    return [ThrottleKey(f"pwreset_confirm_ip:{_digest(ip)}", settings.PASSWORD_RESET_MAX_ATTEMPTS_PER_IP)]
+
+
 def order_keys(email: str, ip: str, user_id: Optional[int] = None) -> List[ThrottleKey]:
     email = email.strip().lower()
     keys = [
@@ -59,6 +71,14 @@ def order_keys(email: str, ip: str, user_id: Optional[int] = None) -> List[Throt
     if user_id is not None:
         keys.append(ThrottleKey(f"order_user:{user_id}", settings.ORDER_MAX_ATTEMPTS_PER_EMAIL))
     return keys
+
+
+def prediction_keys(user_id: int) -> List[ThrottleKey]:
+    return [ThrottleKey(f"pred_user:{user_id}", settings.PREDICTION_MAX_REQUESTS_PER_USER)]
+
+
+def mind_chat_keys(user_id: int) -> List[ThrottleKey]:
+    return [ThrottleKey(f"mind_chat_user:{user_id}", settings.MIND_CHAT_MAX_REQUESTS_PER_USER)]
 
 
 def _now() -> datetime:
@@ -120,7 +140,10 @@ async def record_attempt(db: AsyncSession, keys: List[ThrottleKey], *, window_se
     await db.flush()
     await db.execute(
         delete(AuthThrottle)
-        .where(AuthThrottle.window_started_at < now - 2 * window)
+        .where(
+            AuthThrottle.window_started_at < now - 2 * window,
+            or_(AuthThrottle.locked_until.is_(None), AuthThrottle.locked_until < now),
+        )
         .execution_options(synchronize_session=False)
     )
 

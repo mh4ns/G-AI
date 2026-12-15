@@ -17,6 +17,8 @@ HARDENING_MIGRATIONS: tuple[Path, ...] = (
     BACKEND_DIR / "alembic" / "versions" / "f1a9c3e7b204_hardening_rls_and_sprint1_base.py",
     BACKEND_DIR / "alembic" / "versions" / "b4d8e2a19c37_nutrition_food_items_and_meal_logs.py",
     BACKEND_DIR / "alembic" / "versions" / "c9e4a7f21d58_body_and_mind_tables.py",
+    BACKEND_DIR / "alembic" / "versions" / "d8f3b1e5a920_prediction_jobs_table.py",
+    BACKEND_DIR / "alembic" / "versions" / "e9b2c4d7a103_password_reset_and_order_expiry.py",
 )
 
 

@@ -139,6 +139,20 @@ export interface MealLogDayDTO {
 
 export type AgeGroup = '18-29' | '30-39' | '40-49' | '50+';
 
+export interface UserProfileUpdateRequest {
+  full_name?: string;
+  timezone?: string;
+}
+
+export interface QuizRecalibrateRequest {
+  current_weight_kg?: number;
+  target_weight_kg?: number;
+  height_cm?: number;
+  age?: number;
+  activity_level?: ActivityLevel;
+  primary_goal?: string;
+}
+
 export interface QuizSubmitRequest {
   session_id: string;
   archetype?: AthleticArchetype | null;
@@ -252,6 +266,92 @@ export interface WorkoutLogDTO {
   reps_completed: number;
   form_accuracy_pct: number | null;
   completed_at: string;
+}
+
+// --- Body Composition (UC-4.1 & UC-4.2) ---------------------------------------
+
+export type BodyFatCategory = 'essential' | 'athlete' | 'fitness' | 'average' | 'obese';
+export type ProgressPhotoAngle = 'front' | 'side' | 'back';
+
+export interface BodyMeasurementCreateRequest {
+  weight_kg: number;
+  neck_cm?: number | null;
+  waist_cm?: number | null;
+  hip_cm?: number | null;
+  height_cm?: number | null;
+  gender?: Gender | null;
+  local_date?: string | null;
+  notes?: string | null;
+}
+
+/** GET /body/measurements, POST /body/measurements (201) */
+export interface BodyMeasurementDTO {
+  id: number;
+  weight_kg: number;
+  neck_cm: number | null;
+  waist_cm: number | null;
+  hip_cm: number | null;
+  body_fat_pct: number | null;
+  body_fat_category: BodyFatCategory | null;
+  local_date: string;
+  measured_at: string;
+  notes: string | null;
+}
+
+/** GET /body/progress-photos, POST /body/progress-photos (201) */
+export interface ProgressPhotoDTO {
+  id: number;
+  angle: ProgressPhotoAngle;
+  mime_type: string;
+  byte_size: number;
+  local_date: string;
+  taken_at: string;
+  image_url: string;
+}
+
+// --- Mind & CBT (UC-5.1 & UC-5.2) ---------------------------------------------
+
+export type TriggerMood = 'stress' | 'craving' | 'fatigue' | 'anxiety' | 'neutral';
+
+export interface CbtSuggestedActionDTO {
+  type: 'breathwork' | 'water' | (string & {});
+  label: string;
+  payload: string;
+}
+
+export interface CbtMessageDTO {
+  id: number;
+  session_id: number;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  suggested_actions: CbtSuggestedActionDTO[];
+  created_at: string;
+}
+
+export interface CbtSessionDTO {
+  id: number;
+  title: string;
+  trigger_mood: TriggerMood | null;
+  started_at: string;
+  last_message_at: string;
+}
+
+export interface CbtSessionDetailDTO {
+  session: CbtSessionDTO;
+  messages: CbtMessageDTO[];
+}
+
+export interface CbtChatRequest {
+  message: string;
+  session_id?: number | null;
+  trigger_mood?: TriggerMood | null;
+  allow_cloud_ai?: boolean;
+}
+
+export interface CbtChatResponseDTO {
+  session: CbtSessionDTO;
+  user_message: CbtMessageDTO;
+  assistant_message: CbtMessageDTO;
 }
 
 // --- Validation Errors --------------------------------------------------------

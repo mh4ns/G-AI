@@ -4,19 +4,26 @@
 
 ---
 
-## HIỆN TRẠNG TRIỂN KHAI (cập nhật 2026-11-09)
+## HIỆN TRẠNG TRIỂN KHAI (cập nhật 2026-12-15)
 
-> Phần còn lại của tài liệu này mô tả **tầm nhìn đầy đủ**. Bảng dưới đây cho biết phần nào đã chạy thật trong code.
+> Phần còn lại của tài liệu này mô tả **tầm nhìn đầy đủ**. Dự án vận hành theo mô hình **Release bọc Sprint** (Release quản lý cột mốc phiên bản sản phẩm `R0 → R3`; Sprint quản lý nhịp thực thi 2 tuần bên trong mỗi Release). Nguồn chân lý phiên bản xem tại [docs/RELEASES.md](docs/RELEASES.md) và [CHANGELOG.md](CHANGELOG.md).
+>
+> **Phiên bản hiện tại:** **Release 0 (`v0.1.0` — Web Core)** = `Sprint 0` + `Hardening` + `Sprint 1` + `Sprint 2` (21 issues `#1`–`#5`, `#13`–`#28`, hoàn thiện trên nhánh `feat/s1-s2-profile-body-mind` chờ gộp vào `main`).
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Khảo sát thể trạng & tính kế hoạch (BMI/BMR/TDEE) | ✅ Web + lưu vào backend khi đăng nhập |
-| Đăng ký / đăng nhập (JWT, cookie httpOnly) | ✅ |
-| Trang Today: nước, thói quen, buổi tập | ✅ Đồng bộ backend khi đăng nhập; khách chỉ lưu trên trình duyệt |
-| Dự đoán ảnh cơ thể (Digital Twin, Gemini) | ✅ Lưu ảnh riêng tư, link có chữ ký, cần đồng ý · ⚠️ chưa chạy được trên serverless (ADR-0002) |
-| AI Live PT (chấm tư thế bằng MediaPipe) | 🚧 Giao diện có sẵn, điểm tư thế đang mô phỏng |
-| Cửa hàng | 🚧 API đặt hàng an toàn đã có; giao diện web vẫn dùng dữ liệu mẫu, chưa có cổng thanh toán |
-| Dinh dưỡng, IoT/BLE, CBT Journal, Premium, App mobile | 📝 Chưa bắt đầu |
+| Khảo sát thể trạng Dual-Archetype, tính kế hoạch (BMI/BMR/TDEE) & `/profile` (`UC-1.3`) | ✅ **Release 0 (`v0.1.0`)** — Web + lưu backend (`plan-vectors.json` parity) + tái hiệu chỉnh TDEE trên `/profile` |
+| Đăng ký / đăng nhập / quên & đặt lại mật khẩu (JWT, cookie `httpOnly`) | ✅ **Release 0 (`v0.1.0`)** — Login/password/reset throttling, `token_version` revoke toàn bộ session (`#14`, `#16`) |
+| Trang Today: nước, thói quen, buổi tập, nhịn ăn | ✅ **Release 0 (`v0.1.0`)** — Đồng bộ backend khi đăng nhập; khách lưu trên trình duyệt |
+| Dinh dưỡng (danh mục món ăn & nhật ký bữa ăn) | ✅ **Release 0 (`v0.1.0`)** — CRUD thực phẩm & meal log (`/api/v1/nutrition/*`); chưa có CV quét ảnh món ăn (Release 3) |
+| Dự đoán ảnh cơ thể (Digital Twin: Gemini / AI Gateway Muse / HF / CF) | ✅ **Release 0 (`v0.1.0`)** — Durable `prediction_jobs` trên Postgres + Supabase Private Storage + per-user DB throttling (`#18`, `#19`) |
+| AI Live PT (chấm tư thế bằng MediaPipe) | ✅ **Release 0 (`v0.1.0`)** — Tích hợp thật `@mediapipe/tasks-vision` trên trình duyệt (GPU → CPU fallback), đếm rep & chấm form qua `pose-math.ts` |
+| Chỉ số cơ thể `/body` (US Navy Body Fat & Nhật ký Vóc dáng) | ✅ **Release 0 (`v0.1.0`)** — Công thức US Navy + `/api/v1/body/measurements` + ảnh tiến độ 3 góc private + thanh trượt Before/After (`#25`, `#26`) |
+| Sức khỏe tinh thần `/mind` (Breathwork & CBT AI Companion) | ✅ **Release 0 (`v0.1.0`)** — Visual Breathwork (`4-4-4-4` & `4-7-8`) + CBT AI chat mã hóa AEAD AES-256-GCM (`/api/v1/mind/chat`) (`#27`) |
+| Cửa hàng (`Storefront`) | 🚧 **Release 0 (`v0.1.0`)** — Catalog API + `Storefront` + tự nhả tồn kho sau 30 phút cho đơn chưa thanh toán (`#14`, `#16`); cổng thanh toán Stripe mở ở **Release 1** |
+| Video Workout Player + Audio Ducking (`UC-2.1`), Stripe Checkout (`UC-7.1`), Paywall VIP, E2E & Production Hardening | 📅 **Release 1 (`v1.0.0` — Web Production & Monetization, Sprint 3)** |
+| App Mobile (`apps/mobile` — Expo, Auth/Quiz/Today/Nutrition/Fasting sync, Push, Camera Pose, Barcode, IAP `is_premium`) | 📝 **Release 2 (`v2.0.0` — Mobile App, Sprint 4–5)** |
+| IoT/BLE (cân BIA, wearables), AI Voice Companion hai chiều độ trễ thấp, CV quét ảnh món ăn | 📝 **Release 3 (`v3.0.0` — Ecosystem & Hardware/AI Scale, Sprint 6+)** |
 
 **Ba website, một nền thiết kế:** web chính `apps/hub` (cổng 3002) dẫn tới G-AI Movement `apps/site`
 (trang thương hiệu + cửa hàng, cổng 3001) và G-AI Coach `apps/web` (ứng dụng huấn luyện, cổng 3000); logo ở
@@ -478,23 +485,16 @@ flowchart TD
 
 # 5. LỘ TRÌNH TRIỂN KHAI DỰ ÁN & CHỈ SỐ ĐÁNH GIÁ (ROADMAP & METRICS)
 
-### 5.1. Lộ trình Triển khai (3 Giai đoạn)
+### 5.1. Lộ trình Triển khai (Release bọc Sprint: R0 → R3)
 
-```mermaid
-gantt
-    title Kế Hoạch Triển Khai G-AI
-    dateFormat  YYYY-MM-DD
-    section Giai đoạn 1: Nền tảng
-    Hợp nhất Redux Core & Compose UI       :done, 2026-11-01, 30d
-    Tích hợp ExoPlayer & Video Downloader  :done, 2026-11-15, 30d
-    section Giai đoạn 2: IoT & Dinh dưỡng
-    Tích hợp Cân BLE & Thuật toán BIA C++  :active, 2026-12-15, 45d
-    Quét Barcode ML Kit & Health Connect   :2027-01-15, 30d
-    section Giai đoạn 3: Real-time AI
-    Xây dựng Edge Vision Pose Estimation  :2027-02-15, 45d
-    Tích hợp AI Companion Live Audio Duck  :2027-03-15, 45d
-    Thử nghiệm Beta & Tối ưu hóa Pin      :2027-05-01, 30d
-```
+Dự án tổ chức phát triển theo khung **Release bọc Sprint** — **Release** quản lý các cột mốc sản phẩm và phiên bản phát hành (`R0 → R3`), còn **Sprint** quản lý nhịp thực thi 2 tuần bên trong mỗi Release. Chi tiết xem tại [docs/RELEASES.md](docs/RELEASES.md) và [docs/superpowers/specs/2026-11-12-sprint-roadmap-design.md](docs/superpowers/specs/2026-11-12-sprint-roadmap-design.md).
+
+| Release | Phiên bản | Các Sprint bên trong | Phạm vi & Trạng thái |
+|---|---|---|---|
+| **Release 0 — Web Core** | `v0.1.0` | `Sprint 0` + `Hardening` + `Sprint 1` + `Sprint 2` | ✅ **Đã hoàn thành trên Web** (`feat/s1-s2-profile-body-mind`, 21 issues `#1`–`#5`, `#13`–`#28`): Auth + Forgot/Reset password + session revoke, Dual-Archetype Quiz + `/profile` (`UC-1.3`), Today + Nutrition CRUD, Digital Twin `/prediction`, AI Live PT (`@mediapipe/tasks-vision`), `/body` (US Navy + 3-angle Progress Photos + Before/After slider), `/mind` (Breathwork + AEAD CBT AI chat), Store Catalog + 30-min stock expiry. |
+| **Release 1 — Web Production & Monetization** | `v1.0.0` | `Sprint 3` | 📅 **Tiếp theo**: Video Workout Player + Audio Ducking (`UC-2.1`), Stripe Checkout (Store + VIP `subscriptions` / `is_premium`, `UC-7.1`), Paywall/Quota, E2E & Production Hardening. |
+| **Release 2 — Mobile App (`apps/mobile`)** | `v2.0.0` | `Sprint 4` + `Sprint 5` | 📝 **Kế hoạch**: `Sprint 4` (Expo Foundation, đồng bộ Auth/Quiz/Today/Nutrition/Fasting, Push) + `Sprint 5` (Mobile Camera Pose, Barcode Scanner, IAP đồng bộ `is_premium`). |
+| **Release 3 — Ecosystem & Hardware/AI Scale** | `v3.0.0` | `Sprint 6+` | 📝 **Tầm nhìn mở rộng**: Tích hợp IoT/BLE (cân BIA, thiết bị đeo), AI Voice Companion hai chiều độ trễ thấp, CV quét ảnh món ăn. |
 
 ### 5.2. Các Chỉ số Đánh giá Hiệu quả Cốt lõi (Key Performance Indicators)
 1. **Tỷ lệ Hoàn thành Bài tập (Workout Completion Rate)**: Dự kiến tăng từ $52\%$ lên $>80\%$ nhờ sự xuất hiện của AI Companion hỗ trợ kịp thời.
