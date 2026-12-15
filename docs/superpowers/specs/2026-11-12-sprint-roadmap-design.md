@@ -1,8 +1,18 @@
 # G-AI — Sprint Development Roadmap (Phương án A: Web-First → Mobile)
 
-> **Ngày lập:** 2026-11-12  
-> **Phạm vi:** Lộ trình chia Sprint tiếp nối từ mã nguồn hiện tại trên nhánh `chore/claude-project-plugins` (đã gộp `main`).  
+> **Ngày lập:** 2026-11-12 *(cập nhật khung Release bọc Sprint ngày 2026-12-15)*  
+> **Phạm vi:** Lộ trình phát triển Web-First → Mobile dưới khung điều phối **Release bọc Sprint** — **Release** quản lý các cột mốc sản phẩm & phiên bản (`R0 → R3`), **Sprint** quản lý nhịp thực thi 2 tuần bên trong mỗi Release.  
+> **Nguồn chân lý phiên bản:** [docs/RELEASES.md](../../RELEASES.md) và [CHANGELOG.md](../../../CHANGELOG.md).  
 > **Quy ước mặc định:** Mỗi Sprint kéo dài **2 tuần** (phù hợp team 2–3 dev hoặc 1–2 full-stack + AI). Có thể rút về 1 tuần nếu tăng nhân sự hoặc cắt bớt phạm vi từng Sprint.
+
+> [!NOTE]
+> **Bảng ánh xạ Release bọc Sprint (`R0 → R3`):**
+> | Release | Phiên bản | Sprint bên trong | Trạng thái hiện tại |
+> | :--- | :--- | :--- | :--- |
+> | **Release 0 — Web Core** | `v0.1.0` | `Sprint 0` + `Hardening` + `Sprint 1` + `Sprint 2` | ✅ **Đã hoàn thành trên Web** (`feat/s1-s2-profile-body-mind`, 21 issues `#1`–`#5`, `#13`–`#28`, chờ merge `main`) |
+> | **Release 1 — Web Production & Monetization** | `v1.0.0` | `Sprint 3` | 📅 **Tiếp theo** |
+> | **Release 2 — Mobile App (`apps/mobile`)** | `v2.0.0` | `Sprint 4` + `Sprint 5` | 📝 **Kế hoạch** |
+> | **Release 3 — Ecosystem & Hardware/AI Scale** | `v3.0.0` | `Sprint 6+` | 📝 **Mở rộng tương lai** |
 
 ---
 
@@ -25,42 +35,48 @@
 
 ---
 
-## 2. Hiện trạng Baseline (Sprint 0 — Đã hoàn thành)
+## 2. Hiện trạng Baseline — Release 0 (`v0.1.0` Web Core: Sprint 0 + Hardening + Sprint 1 + Sprint 2 — Đã hoàn thành)
 
-| Phân hệ | Trạng thái hiện tại | Vị trí trong repo | Khoảng trống còn lại |
+> Toàn bộ phạm vi **Release 0 (`v0.1.0` — Web Core)** gồm 21 issues (`#1`–`#5`, `#13`–`#28`) đã hoàn thiện trên nhánh `feat/s1-s2-profile-body-mind` (chờ gộp vào `main`).
+
+| Phân hệ | Trạng thái hiện tại (Release 0 — `v0.1.0`) | Vị trí trong repo | Khoảng trống chuyển sang Release 1+ |
 | :--- | :--- | :--- | :--- |
-| **Auth & Session** | Đã có `register`, `login`, `logout`, `password`, `me`, throttle chống brute-force, trang `/login` | `apps/backend/app/api/v1/endpoints/auth.py`, `apps/web/src/app/login/page.tsx` | Thiếu UI quản lý hồ sơ/đổi mật khẩu, luồng quên mật khẩu |
-| **Onboarding & Plan** | Đã có Wizard, tính BMI/BMR/TDEE (Mifflin-St Jeor), test parity Web–Backend | `apps/web/src/app/quiz/`, `apps/backend/app/services/plan_calculator.py` | Thiếu tái hiệu chỉnh lộ trình tự động (`UC-1.3`) |
-| **AI Digital Twin** | Đã có pipeline `/prediction` (Gemini + Imagen), timeline scrubber, before/after | `apps/web/src/app/prediction/`, `apps/web/src/app/api/prediction/` | Cần gắn cổng VIP/quota khi bật monetization |
-| **AI Live Workout** | Đã có `@mediapipe/tasks-vision` (`PoseLandmarker`), tính góc/đếm rep, `speechSynthesis`, `/workouts/logs` | `apps/web/src/components/workout/`, `apps/backend/app/api/v1/endpoints/workout.py` | Thiếu Video Player bài tập mẫu + Audio Ducking (`UC-2.1`) |
-| **Today & Habits** | Đã có `/today` sync `water`, `calories`, `fasting_state`, `habits_completed` | `apps/web/src/app/today/page.tsx`, `apps/backend/app/api/v1/endpoints/today.py` | Calo mới cộng thô; Fasting thiếu timer sinh học; thiếu logic Streak |
-| **Hub & Store** | Đã có Landing (`apps/hub`, `apps/site`), Catalog JSON, `/store/products`, `/store/orders` | `apps/hub/`, `apps/site/`, `apps/backend/app/api/v1/endpoints/store.py` | Đơn hàng dừng ở trạng thái chờ thanh toán (chưa có Stripe) |
-| **Dinh dưỡng / Body / CBT / Mobile** | Chưa có code (chỉ có spec & `apps/mobile/README.md`) | `docs/USECASE_BREAKDOWN.md`, `apps/mobile/README.md` | Cần triển khai mới từ Sprint 1–5 |
+| **Auth & Session** | ✅ Đã có `register`, `login`, `logout`, `password`, `me`, Forgot/Reset password, login/reset throttling, `token_version` revoke toàn bộ session (`#14`, `#16`), trang `/login` | `apps/backend/app/api/v1/endpoints/auth.py`, `apps/web/src/app/login/page.tsx` | Đã chốt cho Web Core (`R0`); Mobile Bearer refresh verify ở `R2` (`Sprint 4`) |
+| **Onboarding, Plan & Profile** | ✅ Đã có Wizard Dual-Archetype, BMI/BMR/TDEE (`plan-vectors.json` parity), trang `/profile` & tái hiệu chỉnh TDEE `UC-1.3` (`#1`–`#5`, `#24`) | `apps/web/src/app/quiz/`, `apps/web/src/app/profile/`, `apps/backend/app/services/plan_calculator.py` | Đã khép kín luồng Web Core (`R0`) |
+| **Today & Nutrition** | ✅ Đã có `/today` (nước, thói quen, buổi tập, nhịn ăn, streak) + Nutrition CRUD & meal logs (`/api/v1/nutrition/*`) | `apps/web/src/app/today/page.tsx`, `apps/backend/app/api/v1/endpoints/today.py`, `nutrition.py` | CV quét ảnh món ăn mở ở `R3` (`Sprint 6+`); Barcode ở `R2` (`Sprint 5`) |
+| **AI Digital Twin** | ✅ Đã có `/prediction` với `prediction_jobs` bền vững trên Postgres + Supabase Private Storage + per-user DB throttling (`#18`, `#19`) | `apps/web/src/app/prediction/`, `apps/backend/app/api/v1/endpoints/prediction.py` | Gắn cổng VIP/quota khi bật monetization ở `R1` (`Sprint 3`) |
+| **AI Live Workout** | ✅ Đã có `@mediapipe/tasks-vision` (`PoseLandmarker`), tính góc/đếm rep (`pose-math.ts`), `speechSynthesis`, `/workouts/logs` | `apps/web/src/components/workout/`, `apps/backend/app/api/v1/endpoints/workout.py` | Video Workout Player + Audio Ducking (`UC-2.1`) thực hiện ở `R1` (`Sprint 3`) |
+| **Body (`/body`)** | ✅ Đã có US Navy body fat calculator + `/api/v1/body/measurements` + 3-angle Private Progress Photos + thanh trượt Before/After (`#25`, `#26`) | `apps/web/src/app/body/`, `apps/backend/app/api/v1/endpoints/body.py` | Đã hoàn thành trong `R0` (`Sprint 2`) |
+| **Mind (`/mind`)** | ✅ Đã có Visual Breathwork (`4-4-4-4` & `4-7-8`) + CBT AI Companion chat (`/api/v1/mind/chat`, mã hóa AEAD AES-256-GCM) (`#27`) | `apps/web/src/app/mind/`, `apps/backend/app/api/v1/endpoints/mind.py` | Đã hoàn thành trong `R0` (`Sprint 2`) |
+| **Hub & Store** | 🚧 Đã có Landing (`apps/hub`, `apps/site`), Catalog API + `Storefront` + tự nhả tồn kho 30 phút cho đơn chưa thanh toán (`#14`, `#16`) | `apps/hub/`, `apps/site/`, `apps/backend/app/api/v1/endpoints/store.py` | Cổng thanh toán Stripe Checkout & VIP (`UC-7.1`) thực hiện ở `R1` (`Sprint 3`) |
+| **Mobile & Hardware/AI Scale** | 📝 Chưa triển khai (mới có spec & `apps/mobile/README.md`) | `docs/USECASE_BREAKDOWN.md`, `apps/mobile/README.md` | `R2` (`Sprint 4–5`: Expo Mobile) và `R3` (`Sprint 6+`: BLE, Voice AI, CV) |
 
 ---
 
-## 3. Lộ trình tổng thể (Sprint 1 → Sprint 5)
+## 3. Lộ trình tổng thể (Release 0 → Release 3 bọc Sprint)
 
 ```mermaid
 gantt
-    title Lộ trình Sprint G-AI (Phương án A: Web-First -> Mobile)
+    title Lộ trình Release bọc Sprint G-AI (Web-First -> Mobile -> Ecosystem)
     dateFormat  YYYY-MM-DD
-    section Baseline (Đã xong)
-    Sprint 0: Auth, Quiz, Digital Twin, MediaPipe Pose, Today & Store base :done, s0, 2026-11-01, 2026-11-15
-    section Web & Backend Completion
-    Sprint 1: Core Daily Loop (Dinh dưỡng, Fasting UI, Streak, Profile) :active, s1, 2026-11-16, 14d
-    Sprint 2: Body & Mind (US Navy Fat, Progress Album, Breathe, CBT AI)  :s2, after s1, 14d
-    Sprint 3: Monetization & Hardening (Video Ducking, Stripe, VIP, E2E)   :s3, after s2, 14d
-    section Cross-Platform Mobile
-    Sprint 4: Mobile Foundation (Expo, Auth, Quiz, Today, Push)            :s4, after s3, 14d
-    Sprint 5: Mobile Native AI & Store (Camera Pose, Barcode, IAP)         :s5, after s4, 14d
+    section Release 0 (v0.1.0 — Web Core, Đã xong)
+    Sprint 0 + Hardening: Auth, Quiz, Digital Twin, MediaPipe, Store base :done, s0, 2026-11-01, 2026-11-15
+    Sprint 1: Core Daily Loop (Dinh dưỡng, Fasting, Streak, Profile UC-1.3) :done, s1, 2026-11-16, 14d
+    Sprint 2: Body & Mind (US Navy Fat, Progress Photos, Breathwork, CBT AI) :done, s2, after s1, 14d
+    section Release 1 (v1.0.0 — Web Production & Monetization)
+    Sprint 3: Video Ducking (UC-2.1), Stripe & VIP (UC-7.1), Paywall, E2E    :active, s3, after s2, 14d
+    section Release 2 (v2.0.0 — Mobile App apps/mobile)
+    Sprint 4: Mobile Foundation (Expo, Auth/Quiz/Today/Nutrition sync, Push) :s4, after s3, 14d
+    Sprint 5: Mobile Native AI & Store (Camera Pose, Barcode, IAP is_premium) :s5, after s4, 14d
+    section Release 3 (v3.0.0 — Ecosystem & Scale)
+    Sprint 6+: IoT/BLE (BIA Scale, Wearables), Two-way AI Voice, Meal CV     :s6, after s5, 28d
 ```
 
 ---
 
 ## 4. Chi tiết từng Sprint
 
-### Sprint 1 (Tuần 1–2): Core Daily Loop — Dinh dưỡng, Fasting Tracker & Streak
+### Sprint 1 (Tuần 1–2 — ✅ Đã hoàn thành trong Release 0 `v0.1.0`): Core Daily Loop — Dinh dưỡng, Fasting Tracker & Streak
 - **Mục tiêu Sprint:** Biến `/today` thành công cụ dùng hằng ngày thực thụ với dữ liệu dinh dưỡng chi tiết, đồng hồ nhịn ăn chuẩn chu kỳ và chuỗi ngày thành tích.
 - **Use Cases:** `UC-3.1` (Web Smart Search & Meal Log), `UC-3.2` (Fasting Tracker), `UC-6.3` (Streak System), `UC-1.3` (Recalibration cơ bản).
 - **Backend (`apps/backend`):**
@@ -78,7 +94,7 @@ gantt
 
 ---
 
-### Sprint 2 (Tuần 3–4): Body & Mind — US Navy Body Fat, Nhật ký Vóc dáng & CBT/Breathe
+### Sprint 2 (Tuần 3–4 — ✅ Đã hoàn thành trong Release 0 `v0.1.0`): Body & Mind — US Navy Body Fat, Nhật ký Vóc dáng & CBT/Breathe
 - **Mục tiêu Sprint:** Hoàn thiện 2 phân hệ tạo khác biệt Hardware-Free: đo % mỡ không cần cân và chăm sóc tinh thần chống Stress Eating.
 - **Use Cases:** `UC-4.1`, `UC-4.2`, `UC-5.1`, `UC-5.2`.
 - **Backend (`apps/backend`):**
@@ -95,12 +111,12 @@ gantt
 
 ---
 
-### Sprint 3 (Tuần 5–6): Monetization, Video Player & Production Hardening
+### Sprint 3 (Tuần 5–6 — Release 1 `v1.0.0`): Monetization, Video Player & Production Hardening
 - **Mục tiêu Sprint:** Mở khóa luồng thanh toán thật cho cả Store lẫn gói VIP, hoàn thiện trải nghiệm tập video và sẵn sàng vận hành production.
-- **Use Cases:** `UC-2.1` (Video Player + Audio Ducking), `UC-7.1` (Stripe Checkout & VIP Entitlement), Forgot Password.
+- **Use Cases:** `UC-2.1` (Video Player + Audio Ducking), `UC-7.1` (Stripe Checkout & VIP Entitlement). *(Lưu ý: Luồng Forgot/Reset Password đã hoàn thành sớm trong Release 0 `#14`, `#16`.)*
 - **Backend (`apps/backend`):**
   - Tích hợp **Stripe Checkout & Webhook** (`/api/v1/payments/checkout/order`, `/api/v1/payments/checkout/subscription`, `/api/v1/payments/webhook`): verify `Stripe-Signature`, idempotency key, cập nhật `Order.status` và bảng `subscriptions` + cờ `User.is_premium`.
-  - Luồng quên/đặt lại mật khẩu (`/auth/forgot-password`, `/auth/reset-password` token hết hạn ngắn).
+  - ~~Luồng quên/đặt lại mật khẩu~~ *(đã xong ở Release 0 `#14`, `#16`)*.
   - Phân quyền VIP entitlement cho AI Digital Twin quota & giáo án chuyên sâu.
 - **Web & Site (`apps/web`, `apps/site`, `apps/hub`):**
   - Nâng cấp `LiveWorkoutStudio`: phát video bài tập mẫu đồng bộ bộ đếm tập/nghỉ (`45s/15s`), dùng Web Audio API hạ âm lượng video/nhạc nền xuống ~20% khi AI cất giọng sửa tư thế (Audio Ducking).
@@ -112,7 +128,7 @@ gantt
 
 ---
 
-### Sprint 4 (Tuần 7–8): Mobile App Foundation & Core Sync (`apps/mobile`)
+### Sprint 4 (Tuần 7–8 — Release 2 `v2.0.0`): Mobile App Foundation & Core Sync (`apps/mobile`)
 - **Mục tiêu Sprint:** Xây dựng ứng dụng di động chạy thực tế trên iOS/Android, đồng bộ 100% dữ liệu với tài khoản Web qua cùng Backend.
 - **Quyết định kiến trúc (đề xuất):** Dùng **React Native + Expo (TypeScript)** để tái sử dụng `packages/shared-types` và logic `plan_calculator` parity. *(Lưu ý: cần bổ sung hỗ trợ `Authorization: Bearer <token>` ổn định cho mobile song song với cookie của Web ở `apps/backend/app/api/deps.py` — hiện backend đã nhận Bearer hoặc cookie, cần xác nhận flow refresh/expiry).*
 - **Hạng mục:**
@@ -124,7 +140,7 @@ gantt
 
 ---
 
-### Sprint 5 (Tuần 9–10): Mobile AI Camera, Barcode Scanner & Store IAP
+### Sprint 5 (Tuần 9–10 — Release 2 `v2.0.0`): Mobile AI Camera, Barcode Scanner & Store IAP
 - **Mục tiêu Sprint:** Hoàn tất các tính năng native của Mobile và phát hành bản Beta lên TestFlight / Play Internal Testing.
 - **Use Cases:** `UC-2.4` (Mobile Camera Pose + Audio Ducking), `UC-3.1` (Mobile Barcode Scanner), `UC-7.1` (Mobile IAP).
 - **Hạng mục:**
@@ -133,6 +149,15 @@ gantt
   - Tích hợp In-App Purchase (RevenueCat hoặc trực tiếp Google Play Billing / StoreKit) + endpoint xác thực biên lai về `apps/backend` để dùng chung trạng thái `is_premium` giữa Web và Mobile.
 - **Definition of Done (DoD):**
   - Quét mã vạch mẫu ghi nhận thành công vào `meal_logs`; workout camera trên thiết bị thật đếm rep & log lên `/workouts/logs`; sandbox IAP mở khóa VIP đồng bộ sang Web.
+
+---
+
+### Sprint 6+ (Release 3 `v3.0.0`): Ecosystem & Hardware/AI Scale
+- **Mục tiêu Release:** Mở rộng hệ sinh thái sang phần cứng thông minh và AI đa phương thức độ trễ thấp sau khi Web (`R1`) và Mobile (`R2`) đã ổn định trên production.
+- **Hạng mục định hướng:**
+  - Tích hợp IoT/BLE (cân BIA, thiết bị đeo đo nhịp tim/giấc ngủ).
+  - AI Voice Companion tương tác hai chiều độ trễ thấp.
+  - Computer Vision (CV) quét ảnh món ăn tự động ước tính khẩu phần & calo.
 
 ---
 

@@ -3,6 +3,9 @@
 > **Kiến trúc**: Web Responsive (Next.js / React) + Mobile App (Flutter / React Native / Android Compose) + Backend AI Service (FastAPI / Node.js)  
 > **Đặc điểm**: **100% Thuần Phần Mềm (Software-Only)** — Loại bỏ hoàn toàn phụ thuộc vào phần cứng (không cần cân điện tử, không cần vòng đeo tay BLE).
 
+> [!NOTE]
+> **Khung điều phối Release bọc Sprint:** Dự án quản lý các cột mốc phiên bản theo **Release (`R0 → R3`)** bọc bên ngoài các **Sprint 2 tuần**, bắt đầu từ mốc hiện tại **Release 0 (`v0.1.0` — Web Core)**. Xem nguồn chân lý chi tiết tại [docs/RELEASES.md](RELEASES.md).
+
 ---
 
 ## MỤC LỤC
@@ -186,32 +189,21 @@
 
 ---
 
-# 4. LỘ TRÌNH TRIỂN KHAI CODE TỪNG BƯỚC (QUICK START ROADMAP)
+# 4. LỘ TRÌNH TRIỂN KHAI CODE TỪNG BƯỚC (RELEASE BỌC SPRINT ROADMAP)
 
-```mermaid
-gantt
-    title Lộ Trình Phát Triển Web & Mobile App (Hardware-Free)
-    dateFormat  YYYY-MM-DD
-    section Sprint 1: Nền tảng & Backend
-    Setup Repo, Database Supabase / PostgreSQL :2026-11-03, 5d
-    Xây dựng Auth & Onboarding Quiz API        :2026-11-08, 5d
-    section Sprint 2: Web / App MVP Core
-    Xây dựng Today Dashboard Hub UI            :2026-11-13, 7d
-    Trình phát Video Bài tập (Player)          :2026-11-20, 7d
-    section Sprint 3: Dinh dưỡng & Vóc dáng
-    Bộ đếm Calo & Nhịn ăn Fasting              :2026-11-27, 7d
-    Công thức US Navy Body Fat & Before/After  :2026-12-04, 5d
-    section Sprint 4: Đột phá AI Companion
-    Tích hợp MediaPipe Camera Pose Detection   :2026-12-09, 10d
-    Bộ điều phối Giọng nói & Audio Ducking     :2026-12-19, 7d
-    section Sprint 5: Thanh toán & Launch
-    Tích hợp Stripe Web & Mobile IAP           :2026-12-26, 7d
-```
+Lộ trình triển khai được tổ chức theo cấu trúc **Release bọc Sprint** (chi tiết tại [docs/RELEASES.md](RELEASES.md) và [docs/superpowers/specs/2026-11-12-sprint-roadmap-design.md](superpowers/specs/2026-11-12-sprint-roadmap-design.md)):
+
+| Release | Phiên bản | Sprint bên trong | Trạng thái & Trọng tâm Use Case |
+|---|---|---|---|
+| **Release 0 — Web Core** | `v0.1.0` | `Sprint 0` + `Hardening` + `Sprint 1` + `Sprint 2` | ✅ **Đã xong trên Web** (`feat/s1-s2-profile-body-mind`, 21 issues `#1`–`#5`, `#13`–`#28`): Auth + Forgot/Reset password + `token_version` revoke; Onboarding Quiz Dual-Archetype + BMI/BMR/TDEE (`plan-vectors.json` parity) + `/profile` & `UC-1.3` TDEE recalibration; Today Dashboard + Nutrition CRUD (`/api/v1/nutrition/*`); AI Digital Twin `/prediction` (`prediction_jobs` + Supabase Private Storage + per-user DB throttling); AI Live PT (`@mediapipe/tasks-vision` + `pose-math.ts`); `/body` (US Navy + `/api/v1/body/measurements` + 3-angle Private Progress Photos + Before/After slider); `/mind` (Visual Breathwork `4-4-4-4`/`4-7-8` + AEAD AES-256-GCM CBT AI chat `/api/v1/mind/chat`); Store Catalog + 30-min stock expiry. |
+| **Release 1 — Web Production & Monetization** | `v1.0.0` | `Sprint 3` | 📅 **Tiếp theo**: Video Workout Player + Audio Ducking (`UC-2.1`), Stripe Checkout cho Store & VIP `subscriptions` / `is_premium` (`UC-7.1`), Paywall/Quota cho AI Digital Twin, kiểm thử E2E & Production Hardening. |
+| **Release 2 — Mobile App (`apps/mobile`)** | `v2.0.0` | `Sprint 4` + `Sprint 5` | 📝 **Kế hoạch**: `Sprint 4` (Expo Foundation, đồng bộ Auth/Quiz/Today/Nutrition/Fasting, Push Notifications) + `Sprint 5` (Mobile Camera Pose, Barcode Scanner, Mobile IAP đồng bộ `is_premium`). |
+| **Release 3 — Ecosystem & Hardware/AI Scale** | `v3.0.0` | `Sprint 6+` | 📝 **Mở rộng**: Tích hợp IoT/BLE (cân BIA, thiết bị đeo), AI Voice Companion hai chiều độ trễ thấp, CV quét ảnh món ăn. |
 
 ---
 
-### BƯỚC BẮT ĐẦU NGAY BÂY GIỜ
+### TRỌNG TÂM TIẾP THEO (RELEASE 1 — `v1.0.0` / SPRINT 3)
 
-Để bắt đầu build ngay, chúng ta có thể chọn 1 trong 2 nhánh xuất phát điểm:
-1. **Nhánh 1 (Core Web/Mobile Client)**: Tạo khung giao diện Web (Next.js) hoặc Mobile App, code màn hình **Quiz khảo sát thể trạng (UC-1.1)** và **Dashboard (UC-6.1)**.
-2. **Nhánh 2 (AI Live Companion Prototype)**: Viết ngay module **MediaPipe Pose Detection** chạy trên Webcam/Camera trình duyệt để thử nghiệm tính năng nhận diện tư thế Squat/Plank và đếm rep tự động!
+Sau khi **Release 0 (`v0.1.0` — Web Core)** đã hoàn chỉnh luồng lõi trên Web, bước triển khai kế tiếp tập trung vào 2 trục của **Release 1 (`Sprint 3`)**:
+1. **Trục Huấn luyện Media (`UC-2.1`)**: Nâng cấp `LiveWorkoutStudio` với Video Workout Player đồng bộ timer và Web Audio API Audio Ducking khi AI sửa tư thế.
+2. **Trục Thương mại hóa (`UC-7.1`)**: Kết nối Stripe Checkout & Webhook cho cả `apps/site` Storefront lẫn gói VIP (`subscriptions` / `is_premium`) kèm Paywall/Quota và Production Hardening.

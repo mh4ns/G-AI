@@ -1,5 +1,6 @@
 {
   "name": "g-ai",
+  "version": "0.1.0",
   "private": true,
   "description": "G-AI monorepo: main hub site, brand site, coaching app, shared UI package (backend is Python, see apps/backend).",
   "workspaces": [

@@ -1,6 +1,6 @@
 {
   "name": "g-ai-hub",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "G-AI main website: the entry point that links to every G-AI product site.",
   "scripts": {
